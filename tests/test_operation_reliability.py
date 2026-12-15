@@ -10,6 +10,8 @@ from app.database import managed_connection
 from app.llm.mock_adapter import MockLLMAdapter
 from app.repositories import execute_refund
 from app.session_store import SessionStore
+from app.errors import SessionActionError
+import pytest
 from scripts.init_db import init_database
 
 
@@ -97,3 +99,18 @@ def test_expired_action_not_displayed(tmp_path):
     action = store.create_pending_action(session, "certificate", "A-105", "anna.belova@example.com", now=old)
     assert store.get_pending_action(action.action_id).status == "pending"
     assert store.get_latest_pending_action(session).action_id != action.action_id
+
+
+def test_customer_switch_before_execution_blocks_claimed_action(tmp_path):
+    _, db, store, session, action = setup(tmp_path)
+    claimed = store.claim_action_for_confirmation(action.action_id, session)
+    store.set_user_email(session, "boris.kovalev@example.com")
+    with pytest.raises(SessionActionError):
+        store.run_claimed_action(claimed, lambda: execute_refund_on_db(db, claimed))
+    with managed_connection(db) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM refunds WHERE order_id='A-107'").fetchone()[0] == 0
+
+
+def execute_refund_on_db(db, action):
+    with managed_connection(db) as conn:
+        return execute_refund(conn, action.order_id, action.email)

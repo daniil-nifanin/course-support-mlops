@@ -187,3 +187,14 @@ def test_integrity_contradictions_block_operations(tmp_path: Path) -> None:
         conn.execute("INSERT INTO certificates (order_id, created_at) VALUES ('A-109', '2026-12-10');")
         with pytest.raises(DataIntegrityError):
             execute_certificate_issue(conn, "A-109", "anna.belova@example.com")
+
+
+def test_certificate_history_can_remain_after_permitted_future_course_refund(tmp_path: Path) -> None:
+    db_path = _create_temp_db(tmp_path)
+    with managed_connection(db_path) as conn:
+        conn.execute("UPDATE orders SET progress_pct=85 WHERE id='A-107'")
+        issued = execute_certificate_issue(conn, "A-107", "anna.belova@example.com")
+        refunded = execute_refund(conn, "A-107", "anna.belova@example.com")
+        assert issued["order_id"] == refunded["order_id"] == "A-107"
+        assert conn.execute("SELECT COUNT(*) FROM certificates WHERE order_id='A-107'").fetchone()[0] == 1
+        assert conn.execute("SELECT status FROM orders WHERE id='A-107'").fetchone()[0] == "refunded"

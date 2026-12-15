@@ -35,6 +35,11 @@ from app.tools import ToolRegistry
 from app.tracing import TraceBuilder, TraceLogger
 
 USER_EMAIL_RE = re.compile(r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![\w-])")
+ORDER_REQUEST_RE = re.compile(
+    r"\bA-\d+\b|\bмо[йи]\s+заказ\w*\b|\bстатус\s+заказ\w*\b|"
+    r"\b(?:оформ\w*\s+возврат|выда\w*\s+сертификат)\b|\bmy\s+orders?\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -216,6 +221,7 @@ class CourseSupportAgent:
 
         tool_calls_used = 0
         tool_names: list[str] = []
+        order_tool_verified = False
 
         while True:
             if time.perf_counter() - started_at > MAX_REQUEST_TIME_SEC:
@@ -266,6 +272,11 @@ class CourseSupportAgent:
                 completion_tokens=llm_response.usage.completion_tokens,
                 total_tokens=llm_response.usage.total_tokens,
             )
+            if time.perf_counter() - started_at > MAX_REQUEST_TIME_SEC:
+                return self._return_limit_reached(
+                    active_session_id, trace_builder, started_at, tool_calls_used, tool_names,
+                    reason="Превышено время обработки запроса.",
+                )
 
             if llm_response.finish_reason == "length":
                 reply = "Модель достигла лимита токенов и не завершила ответ. Уточните запрос."
@@ -285,6 +296,11 @@ class CourseSupportAgent:
                 final_reply = llm_response.content or (
                     "Не удалось сформировать ответ. Пожалуйста, уточните ваш вопрос."
                 )
+                if ORDER_REQUEST_RE.search(cleaned):
+                    if self.session_store.get_user_email(active_session_id) is None:
+                        final_reply = "Укажите email покупателя в сообщении, чтобы проверить заказ."
+                    elif not order_tool_verified:
+                        final_reply = "Не удалось проверить заказ по базе данных. Пожалуйста, повторите запрос."
                 self.session_store.add_message(active_session_id, "assistant", final_reply)
                 pending = self.session_store.get_latest_pending_action(active_session_id)
                 trace = self._finalize_trace(
@@ -357,6 +373,11 @@ class CourseSupportAgent:
 
                 tool_calls_used += 1
                 tool_names.append(tc.name)
+                if tool_meta["ok"] and tc.name in {
+                    "search_orders", "get_order_details", "check_refund", "prepare_refund",
+                    "check_certificate", "prepare_certificate",
+                }:
+                    order_tool_verified = True
                 trace_builder.record_tool_call(
                     step=tool_calls_used,
                     tool_name=tc.name,
@@ -366,6 +387,17 @@ class CourseSupportAgent:
                     error=tool_meta["error"],
                     retrieval_hits=tool_meta["retrieval_hits"],
                 )
+                if tool_meta["error"] == "tool_timeout":
+                    reply = "Превышено время выполнения инструмента. Повторите запрос."
+                    self.session_store.add_message(active_session_id, "assistant", reply)
+                    trace = self._finalize_trace(trace_builder, started_at, "tool_timeout", "tool_timeout")
+                    return AgentResponse(
+                        reply=reply, session_id=active_session_id,
+                        agent_version=self.agent_version, mode=self.llm_adapter.mode,
+                        model=self.llm_adapter.model_name, status="tool_timeout",
+                        tool_calls_count=tool_calls_used, tool_names=tool_names,
+                        error="tool_timeout", trace=trace,
+                    )
                 if tool_meta["error"] and "email в аргументах модели" in tool_meta["error"]:
                     reply = (
                         "Для доступа к заказам укажите email покупателя в сообщении чата. "

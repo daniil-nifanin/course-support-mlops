@@ -134,7 +134,7 @@ class TraceBuilder:
             query_val = arguments.get("query", "") if isinstance(arguments, dict) else ""
             self.retrieval_results.append(
                 {
-                    "query": sanitize_text(str(query_val)),
+                    "query_length": len(str(query_val)),
                     "hits": [
                         {
                             "chunk_id": hit.get("chunk_id"),

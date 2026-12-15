@@ -32,6 +32,13 @@ def test_no_email_cannot_be_supplied_by_model(tmp_path):
     assert store.get_user_email(response.session_id) is None
 
 
+def test_no_email_model_hallucination_is_replaced(tmp_path):
+    agent, _, _, _ = setup_agent(tmp_path, [LLMResponse(content="A-102 оплачен, сумма 8900 ₽")])
+    response = agent.handle_message("Покажи заказ A-102")
+    assert "8900" not in response.reply
+    assert "email" in response.reply
+
+
 def test_model_substitution_and_a112_comment_are_blocked(tmp_path):
     agent, db, store, mock = setup_agent(tmp_path, [
         LLMResponse(tool_calls=[ToolCall("one", "get_order_details", {

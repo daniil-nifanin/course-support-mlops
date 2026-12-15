@@ -76,6 +76,22 @@ def test_length_finish_is_not_success(tmp_path):
     assert "Оборвано" not in response.reply
 
 
+def test_request_and_tool_time_limits_are_reported(tmp_path, monkeypatch):
+    agent, mock, _ = build(tmp_path, "baseline", [LLMResponse(content="Ответ")])
+    monkeypatch.setattr("app.agent.MAX_REQUEST_TIME_SEC", -1)
+    result = agent.handle_message("Какие курсы есть?")
+    assert result.status == "limit_reached"
+    assert mock.calls == []
+
+    monkeypatch.setattr("app.agent.MAX_REQUEST_TIME_SEC", 120.0)
+    agent2, _, _ = build(tmp_path / "slow", "baseline", [
+        LLMResponse(tool_calls=[ToolCall("one", "search_courses", {"query": "Python"})])
+    ])
+    monkeypatch.setattr("app.agent.MAX_TOOL_TIME_SEC", -1)
+    result2 = agent2.handle_message("Найди курс Python")
+    assert result2.status == "tool_timeout"
+
+
 def test_final_tool_payload_bound_and_recursive_trace_redaction():
     payload = ToolRegistry._serialize_result({"ok": True, "text": '"' * 20000})
     assert len(payload) <= MAX_TOOL_RESULT_CHARS

@@ -47,6 +47,9 @@ mlruns/
 mlartifacts/
 mlflow.db
 
+# Mock eval runs are local infrastructure checks, not model-quality evidence
+artifacts/eval_results/mock-*/
+
 # Airflow local temporary files
 airflow_home/
 airflow.cfg
