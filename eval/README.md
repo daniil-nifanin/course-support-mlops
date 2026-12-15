@@ -27,3 +27,7 @@ Review every response using `rubric.md`, then apply the human scores:
 ```
 
 Grading creates `graded_results.jsonl` and `graded_aggregate.json` without overwriting the original measurements. `quality_gate()` returns `PASS` only when all 60 Improved runs are real, every run has a 0–2 human score, at least 80% pass both automatic checks and a score of 2, and no critical violation is recorded. Until human review is complete, the gate returns `FAIL`.
+
+The first real run, its analysis, and evaluator limitations are documented in
+[`real_eval_v1.md`](real_eval_v1.md). Real run directories remain local and
+unchanged; their manifests retain the exact Git commit and input hashes.

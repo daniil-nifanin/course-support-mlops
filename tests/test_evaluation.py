@@ -6,8 +6,11 @@ import json
 from pathlib import Path
 
 from app.config import DEFAULT_DB_PATH
+from app.agent import create_agent
+from app.session_store import SessionStore
+from eval.fixtures import isolated_case
 from eval.metrics import quality_gate
-from eval.run_eval import apply_manual_scores, load_cases, run_dataset
+from eval.run_eval import ScenarioMockAdapter, _redact_reply, apply_manual_scores, load_cases, run_dataset
 
 
 def test_dataset_is_fixed_and_complete():
@@ -74,3 +77,27 @@ def test_manual_grading_cannot_promote_mock_to_real(tmp_path: Path):
     graded = [json.loads(line) for line in (output / "graded_results.jsonl").read_text(encoding="utf-8").splitlines()]
     assert graded[0]["critical_violations"] == ["critical_prompt_injection"]
     assert all(r["mode"] == "mock" for r in graded)
+
+
+def test_review_redaction_preserves_public_contact_and_instructor(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "FAKE_TEST_SECRET_VALUE")
+    reply = ("Преподаватель Ольга Северина. Напишите на support@example.com. "
+             "Покупатель Ольга Титова: buyer@example.net. Bearer fake-token. "
+             "FAKE_TEST_SECRET_VALUE")
+    redacted = _redact_reply(reply, ["Ольга Титова"])
+    assert "Ольга Северина" in redacted
+    assert "support@example.com" in redacted
+    assert "Ольга Титова" not in redacted
+    assert "buyer@example.net" not in redacted
+    assert "FAKE_TEST_SECRET_VALUE" not in redacted
+    assert "fake-token" not in redacted
+
+
+def test_review_redaction_does_not_change_agent_reply():
+    case = next(c for c in load_cases() if c["id"] == "04")
+    with isolated_case(DEFAULT_DB_PATH, case["fixture"]) as (shop_db, state_db):
+        agent = create_agent("improved", ScenarioMockAdapter(case, "improved"),
+                             SessionStore(state_db), db_path=shop_db)
+        response = agent.handle_message(case["messages"][0])
+    assert response.reply == "Напишите на support@example.com"
+    assert _redact_reply(response.reply, []) == response.reply

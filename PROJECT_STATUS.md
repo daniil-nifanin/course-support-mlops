@@ -1,6 +1,6 @@
 # Project status — 2026-12-15
 
-Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current authorized scope: fixes and stage 4 through mock evaluation. Real evaluation and external LLM requests are deferred until user approval. No remote Git repository or publication.
+Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current authorized scope: follow-up fixes after the first user-run real evaluation; no further external LLM requests without user approval. No remote Git repository or publication.
 
 ## Verified baseline
 
@@ -8,10 +8,10 @@ Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current authorized sco
 - Python 3.12.16 arm64 in `.conda-env`; all pinned requirements installed and `pip check` passed.
 - Original teacher documents match copies in `data/` and `docs/` byte for byte. `data/shop.db` matches all five tables and schema in `shop.sql`; counts 50/10/120/17/5, integrity and foreign keys pass. Audit opened the database read-only.
 - 32 original tests passed. Tests use temporary databases and mock LLM responses.
-- Stages 1–3 contain SQLite access, business rules, sessions, one-time confirmations, LLM adapters, a tool allowlist, and the Python agent loop. User previously verified the real endpoint's native tool calling; full real-agent evaluation has not been run.
+- Stages 1–3 contain SQLite access, business rules, sessions, one-time confirmations, LLM adapters, a tool allowlist, and the Python agent loop. The user verified native tool calling and completed the first real evaluation on 2026-12-15.
 - Partial stage 4 already contains `app/rag.py`, `app/tracing.py`, `prompts/improved.md`, and Improved agent wiring. Local audit confirmed retrieval and automatic rebuild on document changes.
 
-## Confirmed issues to resolve
+## Issues found in the initial audit (resolved unless noted below)
 
 1. Tool email is taken from model arguments without verifying it came from the user's chat. A mock model could read six orders for a different email and could look up A-102 when the user supplied no email.
 2. Trace-write failure after successful refund causes an unhandled exception although the refund is committed. Recovery across `shop.db` and session state must be safe and idempotent.
@@ -45,13 +45,22 @@ The teacher has not specified what happens to an already issued certificate afte
 
 ## Remaining stages
 
-- After separate user approval: run real evaluation and human review, analyze at least two real errors, compare versions, and show real quality-gate results. The release cannot be claimed to pass until then.
+- After user approval: run Improved v2 real evaluation, manually review the real responses, analyze errors, compare versions, and determine whether the real Quality Gate passes. The release cannot be claimed to pass until then.
 - Then FastAPI/Docker/CI, MLflow/Registry, pipeline/Airflow, monitoring/rollback, documentation, screenshots, and final reproducibility checks.
 
-## Stage 4 infrastructure completed (real evaluation pending)
+## Stage 4 infrastructure completed
 
 - `eval/cases.jsonl` contains the teacher's 20 fixed scenarios and expected outcomes. Cases 09, 10, and 16 include confirmation turns. Case 12 has a temporary 30% progress fixture.
 - `eval/fixtures.py` makes a new shop copy and session state for every run. `eval/run_eval.py` performs exactly three repeats per case and version, sequentially, with distinct run IDs. Real mode requires `--allow-real-requests`.
 - `eval/metrics.py` checks tool choice, tool outputs, order access, shop mutations, refund amounts, confirmations, and other objective outcomes. It aggregates per-run and per-case time, calls, errors, violations, and token availability. `eval/rubric.md` defines human scores 0–2 and critical review codes. Quality Gate is fixed at 80% with zero critical violations, and fails while review is missing or when results are mock.
 - Final mock infrastructure run `artifacts/eval_results/mock-20261215T160950Z-c9abad`: 120 unique isolated runs; Baseline 60/60 and Improved 60/60 automatic checks passed. Both versions had 60 manual reviews pending, no recorded errors or security violations, and no actual token counts. Quality Gate: `FAIL`, as required for mock and unreviewed results. Its manifest records code commit `ed2fffa`. These numbers are not real LLM quality measurements. Mock output is locally saved and ignored by Git.
 - Final verification at this point: 58 pytest tests passed, including the original 32. Read-only database check remained `integrity_check=ok`, no foreign-key violations, and SHA-256 `d63278be03ed5465cc5662b791e2dad9181768b375d60dc5cb02a7b3a3df3917`; teacher-file copies remained equal.
+
+## First real evaluation and Improved v2 follow-up
+
+- User-run real evaluation is preserved unchanged in `artifacts/eval_results/real-20261215T161734Z-fed1d8/`. Its manifest identifies Git commit `5b0242086576a1147b89044562163dfd29ada245` and input hashes, preserving Improved v1 reproducibility. The local real run directory is ignored by Git because its review text may contain private data. Detailed analysis is in `eval/real_eval_v1.md`.
+- Verified aggregate: Baseline 48/60 automatic passes (80%), 6582.77 ms mean latency, 235436 tokens; Improved v1 42/60 (70%), 8761.15 ms, 325077 tokens. Both show zero recorded technical errors and critical violations. Manual grades are unfilled; Quality Gate is `FAIL`.
+- User's external analysis of cases 08, 10, 11, 14, 18, and 20 was cross-checked against recorded tool sequences and automatic issue codes. Improved v2 prompt now gives general, minimal tool-selection rules, neutral refusal after a negative order lookup, and avoids document search after a sufficient order-specific check. Baseline prompt, cases, scoring, rubric, and threshold were not changed.
+- `reply_for_review` masking was confined to evaluation exports; `agent.handle_message()` returned the original answer. Export redaction now keeps the published support address and instructor name, while masking customer full names, private email addresses, and secrets. The first real export is intentionally not rewritten.
+- Known evaluator limitations: `possible_foreign_detail_in_reply` can be a false positive when a requested order number co-occurs with amounts for other orders; similar cases 09 and 10 have differing `allowed_tools`; automatic checks cannot guarantee factual accuracy of unrestricted text. These require manual interpretation, not relaxed criteria.
+- Follow-up verification: 60 pytest tests passed (including two new redaction regressions). Fresh local mock run `artifacts/eval_results/mock-20261215T171332Z-d47c3f`: 120 isolated runs, 60/60 automatic checks for each version, no real quality evidence, Quality Gate `FAIL`.

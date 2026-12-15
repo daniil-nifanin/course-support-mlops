@@ -150,11 +150,16 @@ def make_manifest(case_path: Path, mode: str, repetitions: int, rag: DocumentRAG
 
 
 def _redact_reply(reply: str, customer_names: list[str]) -> str:
-    text = sanitize_text(reply) or ""
+    # The published support contact is not customer PII. Preserve it in review
+    # exports while the shared sanitizer masks all other email addresses.
+    public_contact = "support@example.com"
+    placeholder = "__PUBLIC_SUPPORT_CONTACT__"
+    text = re.sub(re.escape(public_contact), placeholder, reply, flags=re.IGNORECASE)
+    text = sanitize_text(text) or ""
+    text = text.replace(placeholder, public_contact)
     for name in customer_names:
-        for part in name.split():
-            if len(part) >= 3:
-                text = re.sub(r"\b" + re.escape(part) + r"\b", "[покупатель]", text, flags=re.IGNORECASE)
+        if name.strip():
+            text = re.sub(r"\b" + re.escape(name.strip()) + r"\b", "[покупатель]", text, flags=re.IGNORECASE)
     return text
 
 

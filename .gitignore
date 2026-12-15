@@ -49,6 +49,8 @@ mlflow.db
 
 # Mock eval runs are local infrastructure checks, not model-quality evidence
 artifacts/eval_results/mock-*/
+# Real evaluation exports contain review text and remain local; manifests record their code version.
+artifacts/eval_results/real-*/
 
 # Airflow local temporary files
 airflow_home/
