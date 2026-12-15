@@ -9,7 +9,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from app.config import (
     ACTION_TTL_MINUTES,
@@ -91,7 +91,8 @@ class SessionStore:
                 CREATE TABLE IF NOT EXISTS sessions (
                     session_id TEXT PRIMARY KEY,
                     created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
+                    updated_at TEXT NOT NULL,
+                    user_email TEXT
                 );
 
                 CREATE TABLE IF NOT EXISTS session_messages (
@@ -124,6 +125,45 @@ class SessionStore:
                     ON pending_actions(session_id, status);
                 """
             )
+            if "user_email" not in {row[1] for row in conn.execute("PRAGMA table_info(sessions)")}:
+                conn.execute("ALTER TABLE sessions ADD COLUMN user_email TEXT")
+        finally:
+            conn.close()
+
+    def get_user_email(self, session_id: str) -> str | None:
+        """Return only the email explicitly accepted from a user message."""
+        conn = self._connect()
+        try:
+            row = conn.execute("SELECT user_email FROM sessions WHERE session_id = ?", (session_id,)).fetchone()
+            return row["user_email"] if row else None
+        finally:
+            conn.close()
+
+    def set_user_email(self, session_id: str, email: str) -> bool:
+        """Switch customer context atomically; erase history and invalidate pending actions."""
+        normalized = email.strip().lower()
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT user_email FROM sessions WHERE session_id = ?", (session_id,)).fetchone()
+            if row is None:
+                raise SessionActionError("Сессия не найдена.")
+            previous = row["user_email"]
+            changed = previous is not None and previous != normalized
+            if changed:
+                conn.execute("DELETE FROM session_messages WHERE session_id = ?", (session_id,))
+                conn.execute(
+                    "UPDATE pending_actions SET status = 'cancelled', resolved_at = ? "
+                    "WHERE session_id = ? AND status = 'pending'",
+                    (_utc_now().isoformat(), session_id),
+                )
+            conn.execute("UPDATE sessions SET user_email = ? WHERE session_id = ?", (normalized, session_id))
+            conn.execute("COMMIT")
+            return changed
+        except Exception:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
         finally:
             conn.close()
 
@@ -431,10 +471,10 @@ class SessionStore:
             cursor = conn.execute(
                 """
                 UPDATE pending_actions
-                SET status = 'processing'
+                SET status = 'processing', resolved_at = ?
                 WHERE action_id = ? AND session_id = ? AND status = 'pending';
                 """,
-                (action.action_id, session_id),
+                (now_dt.isoformat(), action.action_id, session_id),
             )
             if cursor.rowcount != 1:
                 raise SessionActionError("Действие уже обрабатывается или было использовано.")
@@ -493,6 +533,83 @@ class SessionStore:
         finally:
             conn.close()
 
+    def run_claimed_action(self, action: PendingAction, operation: Callable[[], Any]) -> tuple[Any, bool]:
+        """Hold the state write lock across the shop write, serializing context switches.
+
+        A crash after the shop commit can leave status=processing; the caller can
+        reconcile that state against the shop record on the next confirmation.
+        """
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT s.user_email, a.status FROM pending_actions a JOIN sessions s "
+                "ON s.session_id = a.session_id WHERE a.action_id = ? AND a.session_id = ?",
+                (action.action_id, action.session_id),
+            ).fetchone()
+            if row is None or row["status"] != "processing" or row["user_email"] != action.email:
+                raise SessionActionError("Контекст покупателя изменился или действие уже обработано.")
+            try:
+                result = operation()
+            except Exception:
+                conn.execute(
+                    "UPDATE pending_actions SET status='failed', resolved_at=? "
+                    "WHERE action_id=? AND status='processing'",
+                    (_utc_now().isoformat(), action.action_id),
+                )
+                conn.execute("COMMIT")
+                raise
+            try:
+                conn.execute(
+                    "UPDATE pending_actions SET status='confirmed', resolved_at=? "
+                    "WHERE action_id=? AND status='processing'",
+                    (_utc_now().isoformat(), action.action_id),
+                )
+                conn.execute("COMMIT")
+                return result, True
+            except sqlite3.Error:
+                if conn.in_transaction:
+                    conn.execute("ROLLBACK")
+                return result, False
+        except Exception:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.close()
+
+    def reconcile_action(self, action_id: str, session_id: str, applied: bool) -> bool:
+        """Resolve a stranded processing action after checking the shop database."""
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT a.status, a.email, s.user_email FROM pending_actions a "
+                "JOIN sessions s ON s.session_id=a.session_id "
+                "WHERE a.action_id=? AND a.session_id=?",
+                (action_id, session_id),
+            ).fetchone()
+            if row is None or row["email"] != row["user_email"]:
+                raise SessionActionError("Действие не найдено в текущем контексте покупателя.")
+            if row["status"] == "confirmed":
+                conn.execute("COMMIT")
+                return True
+            if row["status"] != "processing":
+                conn.execute("COMMIT")
+                return False
+            conn.execute(
+                "UPDATE pending_actions SET status=?, resolved_at=? WHERE action_id=?",
+                ("confirmed" if applied else "failed", _utc_now().isoformat(), action_id),
+            )
+            conn.execute("COMMIT")
+            return applied
+        except Exception:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.close()
+
     def cancel_action(
         self,
         action_id: str,
@@ -547,11 +664,11 @@ class SessionStore:
             row = conn.execute(
                 """
                 SELECT * FROM pending_actions
-                WHERE session_id = ? AND status = 'pending'
+                WHERE session_id = ? AND status = 'pending' AND expires_at > ?
                 ORDER BY created_at DESC
                 LIMIT 1;
                 """,
-                (session_id,),
+                (session_id, _utc_now().isoformat()),
             ).fetchone()
             if row is None:
                 return None

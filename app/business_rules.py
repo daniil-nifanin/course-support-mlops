@@ -78,7 +78,9 @@ def detect_order_integrity_issues(
             "Ошибка целостности данных: сумма возврата в таблице refunds "
             "не совпадает с суммой заказа."
         )
-    if status in ("refunded", "cancelled") and certificate is not None:
+    # A certificate issued while paid may remain recorded after a permitted refund.
+    # The teacher rules forbid *issuing* after refund but do not specify revocation.
+    if status == "cancelled" and certificate is not None:
         issues.append(
             f"Ошибка целостности данных: статус заказа '{status}', "
             "но в таблице certificates уже существует запись о сертификате."

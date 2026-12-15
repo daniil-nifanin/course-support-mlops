@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +22,7 @@ _CYRILLIC_TO_LATIN = {
     "ф": "f", "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "shch",
     "ъ": "", "ы": "y", "ь": "", "э": "e", "ю": "yu", "я": "ya",
 }
+RAG_IMPLEMENTATION_VERSION = "tfidf-word-char-v1"
 
 
 def _slugify(text: str) -> str:
@@ -202,8 +204,34 @@ class DocumentRAG:
         self.chunks = all_chunks
         self.doc_hashes = new_hashes
 
-        version_payload = "|".join(f"{k}:{v}" for k, v in sorted(new_hashes.items()))
+        version_payload = json.dumps(
+            {
+                "implementation": RAG_IMPLEMENTATION_VERSION,
+                "documents": new_hashes,
+                "retrieval": {
+                    "min_score": self.min_score,
+                    "word_weight": self.word_weight,
+                    "char_weight": self.char_weight,
+                    "word_ngram_range": [1, 2],
+                    "char_ngram_range": [3, 5],
+                },
+            },
+            ensure_ascii=False, sort_keys=True,
+        )
         self.index_version = hashlib.sha256(version_payload.encode("utf-8")).hexdigest()[:12]
+
+    def manifest_info(self) -> dict[str, Any]:
+        """Serializable index description for evaluation and future manifests."""
+        self.ensure_up_to_date()
+        return {
+            "index_version": self.index_version,
+            "implementation": RAG_IMPLEMENTATION_VERSION,
+            "document_sha256": dict(self.doc_hashes),
+            "min_score": self.min_score,
+            "word_weight": self.word_weight,
+            "char_weight": self.char_weight,
+            "chunk_count": len(self.chunks),
+        }
 
     def ensure_up_to_date(self) -> bool:
         """Проверяет хеши исходных файлов и обновляет индекс при их изменении."""

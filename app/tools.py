@@ -266,6 +266,23 @@ class ToolRegistry:
                 {"ok": False, "error": error_msg, "retrieval_hits": None},
             )
 
+        # The model may propose an email, but only a user message may establish identity.
+        if tool_name in {
+            "search_orders", "get_order_details", "check_refund", "prepare_refund",
+            "check_certificate", "prepare_certificate",
+        }:
+            bound_email = self.session_store.get_user_email(session_id) if self.session_store else None
+            proposed = arguments.get("email")
+            if not bound_email or not isinstance(proposed, str) or proposed.strip().lower() != bound_email:
+                error_msg = (
+                    "Укажите email покупателя в сообщении чата; email в аргументах модели "
+                    "не устанавливает и не меняет покупателя."
+                )
+                return (
+                    self._serialize_result({"ok": False, "error": error_msg}),
+                    {"ok": False, "error": error_msg, "retrieval_hits": None},
+                )
+
         try:
             payload = self._handlers[tool_name](arguments, session_id)
             retrieval_hits = payload.get("fragments") if tool_name == "search_documents" else None
@@ -291,15 +308,16 @@ class ToolRegistry:
         text = json.dumps(data, ensure_ascii=False)
         if len(text) <= MAX_TOOL_RESULT_CHARS:
             return text
-        truncated = json.dumps(
-            {
-                "ok": data.get("ok", False),
-                "truncated": True,
-                "preview": text[: MAX_TOOL_RESULT_CHARS - 120],
-            },
-            ensure_ascii=False,
-        )
-        return truncated
+        preview = text[: MAX_TOOL_RESULT_CHARS - 200]
+        while preview:
+            truncated = json.dumps(
+                {"ok": data.get("ok", False), "truncated": True, "preview": preview},
+                ensure_ascii=False,
+            )
+            if len(truncated) <= MAX_TOOL_RESULT_CHARS:
+                return truncated
+            preview = preview[: max(0, len(preview) - 100)]
+        return json.dumps({"ok": False, "truncated": True}, ensure_ascii=False)
 
     def _handle_search_orders(self, args: dict[str, Any], _session_id: str) -> dict[str, Any]:
         _check_allowed_keys(args, {"email"})

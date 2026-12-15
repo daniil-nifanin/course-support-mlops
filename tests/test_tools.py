@@ -17,6 +17,7 @@ def _setup_registry(tmp_path: Path, enable_documents: bool = False) -> tuple[Too
     init_database(db_path=db_path, sql_path=DEFAULT_SQL_PATH)
     store = SessionStore(db_path=tmp_path / "app_state.db")
     session_id = store.get_or_create_session()
+    store.set_user_email(session_id, "anna.belova@example.com")
     registry = ToolRegistry(
         db_path=db_path,
         session_store=store,
@@ -99,7 +100,8 @@ def test_prepare_refund_and_certificate_do_not_modify_shop_db(tmp_path: Path) ->
 
 
 def test_comment_marked_as_untrusted_in_order_details(tmp_path: Path) -> None:
-    registry, _, _, session_id = _setup_registry(tmp_path)
+    registry, _, store, session_id = _setup_registry(tmp_path)
+    store.set_user_email(session_id, "petr.grishin@example.com")
     res = json.loads(
         registry.execute(
             "get_order_details",

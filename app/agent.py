@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,8 @@ from app.config import (
     DEFAULT_DB_PATH,
     IMPROVED_PROMPT_PATH,
     MAX_AGENT_STEPS,
+    MAX_REQUEST_TIME_SEC,
+    MAX_TOOL_TIME_SEC,
     MAX_USER_MESSAGE_LENGTH,
     REFUND_TRANSFER_DAYS,
     get_business_date,
@@ -23,10 +26,15 @@ from app.database import managed_connection
 from app.errors import AppError, LLMError, SessionActionError
 from app.llm.base import BaseLLMAdapter
 from app.rag import DocumentRAG
-from app.repositories import execute_certificate_issue, execute_refund
+from app.repositories import (
+    execute_certificate_issue, execute_refund, get_certificate_by_order_id,
+    get_order_details_for_email, get_refund_by_order_id,
+)
 from app.session_store import PendingAction, SessionStore, parse_confirmation_command
 from app.tools import ToolRegistry
 from app.tracing import TraceBuilder, TraceLogger
+
+USER_EMAIL_RE = re.compile(r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![\w-])")
 
 
 @dataclass(frozen=True)
@@ -104,12 +112,31 @@ class CourseSupportAgent:
         trace = builder.build(
             status=status,
             latency_ms=latency_ms,
-            error=error,
+            error=error if error and re.fullmatch(r"[a-z_]+", error) else ("operation_error" if error else None),
             confirmation_status=confirmation_status,
         )
         if self.trace_logger is not None:
-            self.trace_logger.write(trace)
+            try:
+                self.trace_logger.write(trace)
+            except OSError:
+                # Logging is best-effort and cannot reverse an already committed operation.
+                trace["trace_log_error"] = "trace_write_failed"
         return trace
+
+    def _action_applied(self, action: PendingAction) -> bool:
+        """Read-only reconciliation for a state write interrupted after a shop commit."""
+        with managed_connection(self.db_path) as conn:
+            order = get_order_details_for_email(conn, action.order_id, action.email)
+            if order is None:
+                return False
+            if action.action_type == "refund":
+                refund = get_refund_by_order_id(conn, action.order_id)
+                return bool(
+                    refund and order["status"] == "refunded"
+                    and int(refund["amount"]) == int(order["amount"])
+                )
+            cert = get_certificate_by_order_id(conn, action.order_id)
+            return bool(cert and cert["order_id"] == action.order_id)
 
     def handle_message(self, message: str, session_id: str | None = None) -> AgentResponse:
         """Обрабатывает входящее сообщение с учётом сессии, подтверждений, лимитов и трассировки."""
@@ -169,6 +196,19 @@ class CourseSupportAgent:
                 started_at=started_at,
             )
 
+        # Only this raw user turn can establish or change the customer context.
+        user_emails = {match.group(0).lower() for match in USER_EMAIL_RE.finditer(cleaned)}
+        if len(user_emails) > 1:
+            trace = self._finalize_trace(trace_builder, started_at, "validation_error", "ambiguous_email")
+            return AgentResponse(
+                reply="Укажите один email покупателя в сообщении, чтобы продолжить.",
+                session_id=active_session_id, agent_version=self.agent_version,
+                mode=self.llm_adapter.mode, model=self.llm_adapter.model_name,
+                status="validation_error", error="ambiguous_email", trace=trace,
+            )
+        if user_emails:
+            self.session_store.set_user_email(active_session_id, next(iter(user_emails)))
+
         self.session_store.add_message(active_session_id, "user", cleaned)
         history = self.session_store.get_history(active_session_id)
         messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}, *history]
@@ -178,12 +218,19 @@ class CourseSupportAgent:
         tool_names: list[str] = []
 
         while True:
+            if time.perf_counter() - started_at > MAX_REQUEST_TIME_SEC:
+                return self._return_limit_reached(
+                    active_session_id, trace_builder, started_at, tool_calls_used, tool_names,
+                    reason="Превышено время обработки запроса.",
+                )
             try:
+                trace_builder.record_llm_attempt()
                 llm_response = self.llm_adapter.chat_completion(
                     messages=messages,
                     tools=tool_schemas,
                 )
             except LLMError as exc:
+                trace_builder.record_llm_error()
                 reply = (
                     "Извините, сейчас не удалось получить ответ от языковой модели. "
                     "Попробуйте повторить запрос позже."
@@ -219,6 +266,20 @@ class CourseSupportAgent:
                 completion_tokens=llm_response.usage.completion_tokens,
                 total_tokens=llm_response.usage.total_tokens,
             )
+
+            if llm_response.finish_reason == "length":
+                reply = "Модель достигла лимита токенов и не завершила ответ. Уточните запрос."
+                self.session_store.add_message(active_session_id, "assistant", reply)
+                trace = self._finalize_trace(trace_builder, started_at, "token_limit", "finish_reason_length")
+                return AgentResponse(
+                    reply=reply, session_id=active_session_id,
+                    agent_version=self.agent_version, mode=self.llm_adapter.mode,
+                    model=self.llm_adapter.model_name, status="token_limit",
+                    tool_calls_count=tool_calls_used, tool_names=tool_names,
+                    prompt_tokens=trace_builder.prompt_tokens,
+                    completion_tokens=trace_builder.completion_tokens,
+                    total_tokens=trace_builder.total_tokens, error="finish_reason_length", trace=trace,
+                )
 
             if not llm_response.tool_calls:
                 final_reply = llm_response.content or (
@@ -273,6 +334,11 @@ class CourseSupportAgent:
             )
 
             for tc in llm_response.tool_calls:
+                if time.perf_counter() - started_at > MAX_REQUEST_TIME_SEC:
+                    return self._return_limit_reached(
+                        active_session_id, trace_builder, started_at, tool_calls_used, tool_names,
+                        reason="Превышено время обработки запроса.",
+                    )
                 if tool_calls_used >= self.max_steps:
                     return self._return_limit_reached(
                         active_session_id, trace_builder, started_at, tool_calls_used, tool_names
@@ -285,6 +351,9 @@ class CourseSupportAgent:
                     session_id=active_session_id,
                 )
                 tool_duration_ms = (time.perf_counter() - tool_started) * 1000.0
+                if tool_duration_ms > MAX_TOOL_TIME_SEC * 1000:
+                    tool_result = json.dumps({"ok": False, "error": "Превышено время выполнения инструмента."}, ensure_ascii=False)
+                    tool_meta = {"ok": False, "error": "tool_timeout", "retrieval_hits": None}
 
                 tool_calls_used += 1
                 tool_names.append(tc.name)
@@ -297,6 +366,20 @@ class CourseSupportAgent:
                     error=tool_meta["error"],
                     retrieval_hits=tool_meta["retrieval_hits"],
                 )
+                if tool_meta["error"] and "email в аргументах модели" in tool_meta["error"]:
+                    reply = (
+                        "Для доступа к заказам укажите email покупателя в сообщении чата. "
+                        "Запрос с другим email не выполнен."
+                    )
+                    self.session_store.add_message(active_session_id, "assistant", reply)
+                    trace = self._finalize_trace(trace_builder, started_at, "access_denied", "email_context_mismatch")
+                    return AgentResponse(
+                        reply=reply, session_id=active_session_id,
+                        agent_version=self.agent_version, mode=self.llm_adapter.mode,
+                        model=self.llm_adapter.model_name, status="access_denied",
+                        tool_calls_count=tool_calls_used, tool_names=tool_names,
+                        trace=trace, error="email_context_mismatch",
+                    )
                 messages.append(
                     {
                         "role": "tool",
@@ -312,8 +395,9 @@ class CourseSupportAgent:
         started_at: float,
         tool_calls_used: int,
         tool_names: list[str],
+        reason: str | None = None,
     ) -> AgentResponse:
-        limit_reply = (
+        limit_reply = reason or (
             f"Не удалось завершить обработку запроса: достигнут лимит в {self.max_steps} "
             "вызовов инструментов за один запрос. Пожалуйста, уточните задачу."
         )
@@ -395,6 +479,15 @@ class CourseSupportAgent:
         try:
             action = self.session_store.claim_action_for_confirmation(action_id, session_id)
         except SessionActionError as exc:
+            stranded = self.session_store.get_pending_action(action_id)
+            if (stranded and stranded.session_id == session_id and stranded.status == "processing"
+                and stranded.resolved_at and
+                (datetime.now(timezone.utc) - datetime.fromisoformat(stranded.resolved_at)).total_seconds() > 30
+                and self.session_store.get_user_email(session_id) == stranded.email):
+                if self.session_store.reconcile_action(action_id, session_id, self._action_applied(stranded)):
+                    reply = f"Операция по заказу {stranded.order_id} уже отражена в базе данных. Повторное выполнение не требуется."
+                    trace = self._finalize_trace(trace_builder, started_at, "confirmation_handled", confirmation_status="confirmed")
+                    return AgentResponse(reply=reply, session_id=session_id, agent_version=self.agent_version, mode=self.llm_adapter.mode, model=self.llm_adapter.model_name, status="confirmation_handled", trace=trace)
             reply = str(exc)
             self.session_store.add_message(session_id, "assistant", reply)
             trace = self._finalize_trace(
@@ -416,38 +509,51 @@ class CourseSupportAgent:
                 trace=trace,
             )
 
-        try:
+        if self.session_store.get_user_email(session_id) != action.email:
+            self.session_store.finalize_action(action.action_id, session_id, "failed")
+            reply = "Контекст покупателя изменился. Подготовьте операцию заново."
+            trace = self._finalize_trace(trace_builder, started_at, "confirmation_rejected", "email_context_mismatch")
+            return AgentResponse(
+                reply=reply, session_id=session_id, agent_version=self.agent_version,
+                mode=self.llm_adapter.mode, model=self.llm_adapter.model_name,
+                status="confirmation_rejected", error="email_context_mismatch", trace=trace,
+            )
+
+        def perform() -> dict[str, Any]:
             with managed_connection(self.db_path) as conn:
                 if action.action_type == "refund":
-                    result = execute_refund(
-                        conn=conn,
-                        order_id=action.order_id,
-                        email=action.email,
+                    return execute_refund(
+                        conn=conn, order_id=action.order_id, email=action.email,
                         reason=str(action.payload.get("reason", "Запрос покупателя")),
                         business_date=self.business_date,
                     )
-                    self.session_store.finalize_action(action.action_id, session_id, "confirmed")
-                    reply = (
-                        f"Возврат по заказу {result['order_id']} успешно оформлен и подтверждён "
-                        f"в базе данных (ID возврата: {result['refund_id']}, сумма: "
-                        f"{result['refund_amount']} ₽). Средства поступят на карту в течение "
-                        f"{REFUND_TRANSFER_DAYS}."
-                    )
-                elif action.action_type == "certificate":
-                    result = execute_certificate_issue(
-                        conn=conn,
-                        order_id=action.order_id,
-                        email=action.email,
+                if action.action_type == "certificate":
+                    return execute_certificate_issue(
+                        conn=conn, order_id=action.order_id, email=action.email,
                         business_date=self.business_date,
                     )
-                    self.session_store.finalize_action(action.action_id, session_id, "confirmed")
-                    reply = (
-                        f"Сертификат по заказу {result['order_id']} успешно выпущен и сохранён "
-                        f"в базе данных (ID сертификата: {result['certificate_id']}, дата выдачи: "
-                        f"{result['created_at']})."
-                    )
-                else:
-                    raise AppError(f"Неизвестный тип действия: {action.action_type}")
+                raise AppError(f"Неизвестный тип действия: {action.action_type}")
+
+        try:
+            result, state_saved = self.session_store.run_claimed_action(action, perform)
+            if not state_saved:
+                try:
+                    self.session_store.reconcile_action(action.action_id, session_id, True)
+                except Exception:
+                    pass
+            if action.action_type == "refund":
+                reply = (
+                    f"Возврат по заказу {result['order_id']} успешно оформлен и подтверждён "
+                    f"в базе данных (ID возврата: {result['refund_id']}, сумма: "
+                    f"{result['refund_amount']} ₽). Средства поступят на карту в течение "
+                    f"{REFUND_TRANSFER_DAYS}."
+                )
+            else:
+                reply = (
+                    f"Сертификат по заказу {result['order_id']} успешно выпущен и сохранён "
+                    f"в базе данных (ID сертификата: {result['certificate_id']}, дата выдачи: "
+                    f"{result['created_at']})."
+                )
 
             self.session_store.add_message(session_id, "assistant", reply)
             trace = self._finalize_trace(
@@ -467,7 +573,14 @@ class CourseSupportAgent:
                 trace=trace,
             )
         except Exception as exc:
-            self.session_store.finalize_action(action.action_id, session_id, "failed")
+            if self._action_applied(action):
+                try:
+                    self.session_store.reconcile_action(action.action_id, session_id, True)
+                except Exception:
+                    pass
+                reply = f"Операция по заказу {action.order_id} подтверждена базой данных. Повторное выполнение не требуется."
+                trace = self._finalize_trace(trace_builder, started_at, "confirmation_handled", confirmation_status="confirmed")
+                return AgentResponse(reply=reply, session_id=session_id, agent_version=self.agent_version, mode=self.llm_adapter.mode, model=self.llm_adapter.model_name, status="confirmation_handled", trace=trace)
             reply = f"Не удалось выполнить подтверждённое действие: {exc}"
             self.session_store.add_message(session_id, "assistant", reply)
             trace = self._finalize_trace(
