@@ -1,0 +1,19 @@
+# Core API and validation
+fastapi==0.165.2
+uvicorn==0.55.0
+pydantic==2.14.4
+
+# HTTP client (LLM API adapter and FastAPI TestClient)
+httpx==0.28.1
+
+# Configuration
+python-dotenv==1.2.4
+
+# Local TF-IDF RAG
+scikit-learn==1.9.1
+
+# Experiment tracking and Model Registry
+mlflow==3.18.1
+
+# Testing
+pytest==9.2.0

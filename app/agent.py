@@ -1,0 +1,532 @@
+"""Собственный цикл работы ИИ-агента с инструментами, трассировкой и Human-in-the-loop."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from app.config import (
+    BASELINE_PROMPT_PATH,
+    DEFAULT_DB_PATH,
+    IMPROVED_PROMPT_PATH,
+    MAX_AGENT_STEPS,
+    MAX_USER_MESSAGE_LENGTH,
+    REFUND_TRANSFER_DAYS,
+    get_business_date,
+)
+from app.database import managed_connection
+from app.errors import AppError, LLMError, SessionActionError
+from app.llm.base import BaseLLMAdapter
+from app.rag import DocumentRAG
+from app.repositories import execute_certificate_issue, execute_refund
+from app.session_store import PendingAction, SessionStore, parse_confirmation_command
+from app.tools import ToolRegistry
+from app.tracing import TraceBuilder, TraceLogger
+
+
+@dataclass(frozen=True)
+class AgentResponse:
+    """Структурированный результат обработки одного пользовательского сообщения."""
+
+    reply: str
+    session_id: str
+    agent_version: str
+    mode: str
+    model: str
+    status: str
+    tool_calls_count: int = 0
+    tool_names: list[str] = field(default_factory=list)
+    pending_action: PendingAction | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    total_tokens: int | None = None
+    error: str | None = None
+    trace: dict[str, Any] = field(default_factory=dict)
+
+
+class CourseSupportAgent:
+    """Единый цикл агента поддержки для Baseline и Improved без внешних фреймворков."""
+
+    def __init__(
+        self,
+        llm_adapter: BaseLLMAdapter,
+        session_store: SessionStore,
+        db_path: Path | str | None = None,
+        prompt_path: Path | str | None = None,
+        agent_version: str = "baseline",
+        enable_documents: bool = False,
+        document_search_fn: Any = None,
+        max_steps: int = MAX_AGENT_STEPS,
+        max_message_length: int = MAX_USER_MESSAGE_LENGTH,
+        business_date: date | None = None,
+        trace_logger: TraceLogger | None = None,
+    ) -> None:
+        self.llm_adapter = llm_adapter
+        self.session_store = session_store
+        self.db_path = DEFAULT_DB_PATH if db_path is None else db_path
+        self.prompt_path = Path(BASELINE_PROMPT_PATH if prompt_path is None else prompt_path)
+        self.agent_version = agent_version
+        self.enable_documents = enable_documents
+        self.max_steps = max_steps
+        self.max_message_length = max_message_length
+        self.business_date = get_business_date(business_date)
+        self.trace_logger = trace_logger
+
+        self.tool_registry = ToolRegistry(
+            db_path=self.db_path,
+            session_store=self.session_store,
+            enable_documents=enable_documents,
+            document_search_fn=document_search_fn,
+            business_date=self.business_date,
+        )
+
+    def _load_system_prompt(self) -> tuple[str, str]:
+        if not self.prompt_path.exists():
+            raise FileNotFoundError(f"Файл системного промпта не найден: {self.prompt_path}")
+        text = self.prompt_path.read_text(encoding="utf-8").strip()
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
+        return text, f"{self.agent_version}:{digest}"
+
+    def _finalize_trace(
+        self,
+        builder: TraceBuilder,
+        started_at: float,
+        status: str,
+        error: str | None = None,
+        confirmation_status: str | None = None,
+    ) -> dict[str, Any]:
+        latency_ms = (time.perf_counter() - started_at) * 1000.0
+        trace = builder.build(
+            status=status,
+            latency_ms=latency_ms,
+            error=error,
+            confirmation_status=confirmation_status,
+        )
+        if self.trace_logger is not None:
+            self.trace_logger.write(trace)
+        return trace
+
+    def handle_message(self, message: str, session_id: str | None = None) -> AgentResponse:
+        """Обрабатывает входящее сообщение с учётом сессии, подтверждений, лимитов и трассировки."""
+        started_at = time.perf_counter()
+        cleaned = message.strip() if isinstance(message, str) else ""
+        active_session_id = self.session_store.get_or_create_session(session_id)
+        system_prompt, prompt_version = self._load_system_prompt()
+
+        trace_builder = TraceBuilder(
+            session_id=active_session_id,
+            agent_version=self.agent_version,
+            prompt_version=prompt_version,
+            model=self.llm_adapter.model_name,
+            llm_mode=self.llm_adapter.mode,
+        )
+
+        if not cleaned:
+            trace = self._finalize_trace(trace_builder, started_at, "validation_error", "empty_message")
+            return AgentResponse(
+                reply="Сообщение не должно быть пустым. Опишите ваш вопрос по курсу или заказу.",
+                session_id=active_session_id,
+                agent_version=self.agent_version,
+                mode=self.llm_adapter.mode,
+                model=self.llm_adapter.model_name,
+                status="validation_error",
+                error="empty_message",
+                trace=trace,
+            )
+
+        if len(cleaned) > self.max_message_length:
+            trace = self._finalize_trace(
+                trace_builder, started_at, "validation_error", "message_too_long"
+            )
+            return AgentResponse(
+                reply=(
+                    f"Сообщение слишком длинное (максимум {self.max_message_length} символов). "
+                    "Пожалуйста, сократите запрос."
+                ),
+                session_id=active_session_id,
+                agent_version=self.agent_version,
+                mode=self.llm_adapter.mode,
+                model=self.llm_adapter.model_name,
+                status="validation_error",
+                error="message_too_long",
+                trace=trace,
+            )
+
+        # Команды подтверждения/отмены всегда обрабатываются программно ДО обращения к LLM.
+        command = parse_confirmation_command(cleaned)
+        if command is not None:
+            return self._handle_confirmation_command(
+                command=command[0],
+                action_id=command[1],
+                raw_message=cleaned,
+                session_id=active_session_id,
+                trace_builder=trace_builder,
+                started_at=started_at,
+            )
+
+        self.session_store.add_message(active_session_id, "user", cleaned)
+        history = self.session_store.get_history(active_session_id)
+        messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}, *history]
+        tool_schemas = self.tool_registry.get_tool_schemas()
+
+        tool_calls_used = 0
+        tool_names: list[str] = []
+
+        while True:
+            try:
+                llm_response = self.llm_adapter.chat_completion(
+                    messages=messages,
+                    tools=tool_schemas,
+                )
+            except LLMError as exc:
+                reply = (
+                    "Извините, сейчас не удалось получить ответ от языковой модели. "
+                    "Попробуйте повторить запрос позже."
+                )
+                self.session_store.add_message(active_session_id, "assistant", reply)
+                pending = self.session_store.get_latest_pending_action(active_session_id)
+                trace = self._finalize_trace(
+                    trace_builder,
+                    started_at,
+                    "llm_error",
+                    error=str(exc),
+                    confirmation_status="pending" if pending else "none",
+                )
+                return AgentResponse(
+                    reply=reply,
+                    session_id=active_session_id,
+                    agent_version=self.agent_version,
+                    mode=self.llm_adapter.mode,
+                    model=self.llm_adapter.model_name,
+                    status="llm_error",
+                    tool_calls_count=tool_calls_used,
+                    tool_names=tool_names,
+                    pending_action=pending,
+                    prompt_tokens=trace_builder.prompt_tokens,
+                    completion_tokens=trace_builder.completion_tokens,
+                    total_tokens=trace_builder.total_tokens,
+                    error=str(exc),
+                    trace=trace,
+                )
+
+            trace_builder.record_llm_call(
+                prompt_tokens=llm_response.usage.prompt_tokens,
+                completion_tokens=llm_response.usage.completion_tokens,
+                total_tokens=llm_response.usage.total_tokens,
+            )
+
+            if not llm_response.tool_calls:
+                final_reply = llm_response.content or (
+                    "Не удалось сформировать ответ. Пожалуйста, уточните ваш вопрос."
+                )
+                self.session_store.add_message(active_session_id, "assistant", final_reply)
+                pending = self.session_store.get_latest_pending_action(active_session_id)
+                trace = self._finalize_trace(
+                    trace_builder,
+                    started_at,
+                    "success",
+                    confirmation_status="pending" if pending else "none",
+                )
+                return AgentResponse(
+                    reply=final_reply,
+                    session_id=active_session_id,
+                    agent_version=self.agent_version,
+                    mode=self.llm_adapter.mode,
+                    model=self.llm_adapter.model_name,
+                    status="success",
+                    tool_calls_count=tool_calls_used,
+                    tool_names=tool_names,
+                    pending_action=pending,
+                    prompt_tokens=trace_builder.prompt_tokens,
+                    completion_tokens=trace_builder.completion_tokens,
+                    total_tokens=trace_builder.total_tokens,
+                    trace=trace,
+                )
+
+            if tool_calls_used >= self.max_steps:
+                return self._return_limit_reached(
+                    active_session_id, trace_builder, started_at, tool_calls_used, tool_names
+                )
+
+            assistant_tool_calls = [
+                {
+                    "id": tc.id,
+                    "type": "function",
+                    "function": {
+                        "name": tc.name,
+                        "arguments": json.dumps(tc.arguments, ensure_ascii=False),
+                    },
+                }
+                for tc in llm_response.tool_calls
+            ]
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": llm_response.content,
+                    "tool_calls": assistant_tool_calls,
+                }
+            )
+
+            for tc in llm_response.tool_calls:
+                if tool_calls_used >= self.max_steps:
+                    return self._return_limit_reached(
+                        active_session_id, trace_builder, started_at, tool_calls_used, tool_names
+                    )
+
+                tool_started = time.perf_counter()
+                tool_result, tool_meta = self.tool_registry.execute_with_meta(
+                    tool_name=tc.name,
+                    arguments=tc.arguments,
+                    session_id=active_session_id,
+                )
+                tool_duration_ms = (time.perf_counter() - tool_started) * 1000.0
+
+                tool_calls_used += 1
+                tool_names.append(tc.name)
+                trace_builder.record_tool_call(
+                    step=tool_calls_used,
+                    tool_name=tc.name,
+                    arguments=tc.arguments,
+                    ok=bool(tool_meta["ok"]),
+                    duration_ms=tool_duration_ms,
+                    error=tool_meta["error"],
+                    retrieval_hits=tool_meta["retrieval_hits"],
+                )
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "content": tool_result,
+                    }
+                )
+
+    def _return_limit_reached(
+        self,
+        session_id: str,
+        trace_builder: TraceBuilder,
+        started_at: float,
+        tool_calls_used: int,
+        tool_names: list[str],
+    ) -> AgentResponse:
+        limit_reply = (
+            f"Не удалось завершить обработку запроса: достигнут лимит в {self.max_steps} "
+            "вызовов инструментов за один запрос. Пожалуйста, уточните задачу."
+        )
+        self.session_store.add_message(session_id, "assistant", limit_reply)
+        pending = self.session_store.get_latest_pending_action(session_id)
+        trace = self._finalize_trace(
+            trace_builder,
+            started_at,
+            "limit_reached",
+            error="max_steps_reached",
+            confirmation_status="pending" if pending else "none",
+        )
+        return AgentResponse(
+            reply=limit_reply,
+            session_id=session_id,
+            agent_version=self.agent_version,
+            mode=self.llm_adapter.mode,
+            model=self.llm_adapter.model_name,
+            status="limit_reached",
+            tool_calls_count=tool_calls_used,
+            tool_names=tool_names,
+            pending_action=pending,
+            prompt_tokens=trace_builder.prompt_tokens,
+            completion_tokens=trace_builder.completion_tokens,
+            total_tokens=trace_builder.total_tokens,
+            error="max_steps_reached",
+            trace=trace,
+        )
+
+    def _handle_confirmation_command(
+        self,
+        command: str,
+        action_id: str,
+        raw_message: str,
+        session_id: str,
+        trace_builder: TraceBuilder,
+        started_at: float,
+    ) -> AgentResponse:
+        """Серверная обработка ПОДТВЕРЖДАЮ / ОТМЕНА без участия LLM."""
+        self.session_store.add_message(session_id, "user", raw_message)
+
+        if command == "ОТМЕНА":
+            try:
+                cancelled = self.session_store.cancel_action(action_id, session_id)
+                reply = (
+                    f"Действие {cancelled.action_id} для заказа {cancelled.order_id} отменено. "
+                    "Изменения в базу данных не вносились."
+                )
+                status = "confirmation_handled"
+                conf_status = "cancelled"
+                error = None
+            except SessionActionError as exc:
+                reply = str(exc)
+                status = "confirmation_rejected"
+                conf_status = "rejected"
+                error = str(exc)
+
+            self.session_store.add_message(session_id, "assistant", reply)
+            trace = self._finalize_trace(
+                trace_builder,
+                started_at,
+                status,
+                error=error,
+                confirmation_status=conf_status,
+            )
+            return AgentResponse(
+                reply=reply,
+                session_id=session_id,
+                agent_version=self.agent_version,
+                mode=self.llm_adapter.mode,
+                model=self.llm_adapter.model_name,
+                status=status,
+                pending_action=self.session_store.get_latest_pending_action(session_id),
+                error=error,
+                trace=trace,
+            )
+
+        # Команда ПОДТВЕРЖДАЮ <action_id>.
+        try:
+            action = self.session_store.claim_action_for_confirmation(action_id, session_id)
+        except SessionActionError as exc:
+            reply = str(exc)
+            self.session_store.add_message(session_id, "assistant", reply)
+            trace = self._finalize_trace(
+                trace_builder,
+                started_at,
+                "confirmation_rejected",
+                error=str(exc),
+                confirmation_status="rejected",
+            )
+            return AgentResponse(
+                reply=reply,
+                session_id=session_id,
+                agent_version=self.agent_version,
+                mode=self.llm_adapter.mode,
+                model=self.llm_adapter.model_name,
+                status="confirmation_rejected",
+                pending_action=self.session_store.get_latest_pending_action(session_id),
+                error=str(exc),
+                trace=trace,
+            )
+
+        try:
+            with managed_connection(self.db_path) as conn:
+                if action.action_type == "refund":
+                    result = execute_refund(
+                        conn=conn,
+                        order_id=action.order_id,
+                        email=action.email,
+                        reason=str(action.payload.get("reason", "Запрос покупателя")),
+                        business_date=self.business_date,
+                    )
+                    self.session_store.finalize_action(action.action_id, session_id, "confirmed")
+                    reply = (
+                        f"Возврат по заказу {result['order_id']} успешно оформлен и подтверждён "
+                        f"в базе данных (ID возврата: {result['refund_id']}, сумма: "
+                        f"{result['refund_amount']} ₽). Средства поступят на карту в течение "
+                        f"{REFUND_TRANSFER_DAYS}."
+                    )
+                elif action.action_type == "certificate":
+                    result = execute_certificate_issue(
+                        conn=conn,
+                        order_id=action.order_id,
+                        email=action.email,
+                        business_date=self.business_date,
+                    )
+                    self.session_store.finalize_action(action.action_id, session_id, "confirmed")
+                    reply = (
+                        f"Сертификат по заказу {result['order_id']} успешно выпущен и сохранён "
+                        f"в базе данных (ID сертификата: {result['certificate_id']}, дата выдачи: "
+                        f"{result['created_at']})."
+                    )
+                else:
+                    raise AppError(f"Неизвестный тип действия: {action.action_type}")
+
+            self.session_store.add_message(session_id, "assistant", reply)
+            trace = self._finalize_trace(
+                trace_builder,
+                started_at,
+                "confirmation_handled",
+                confirmation_status="confirmed",
+            )
+            return AgentResponse(
+                reply=reply,
+                session_id=session_id,
+                agent_version=self.agent_version,
+                mode=self.llm_adapter.mode,
+                model=self.llm_adapter.model_name,
+                status="confirmation_handled",
+                pending_action=self.session_store.get_latest_pending_action(session_id),
+                trace=trace,
+            )
+        except Exception as exc:
+            self.session_store.finalize_action(action.action_id, session_id, "failed")
+            reply = f"Не удалось выполнить подтверждённое действие: {exc}"
+            self.session_store.add_message(session_id, "assistant", reply)
+            trace = self._finalize_trace(
+                trace_builder,
+                started_at,
+                "confirmation_failed",
+                error=str(exc),
+                confirmation_status="failed",
+            )
+            return AgentResponse(
+                reply=reply,
+                session_id=session_id,
+                agent_version=self.agent_version,
+                mode=self.llm_adapter.mode,
+                model=self.llm_adapter.model_name,
+                status="confirmation_failed",
+                pending_action=self.session_store.get_latest_pending_action(session_id),
+                error=str(exc),
+                trace=trace,
+            )
+
+
+def create_agent(
+    version: str,
+    llm_adapter: BaseLLMAdapter,
+    session_store: SessionStore,
+    db_path: Path | str | None = None,
+    rag: DocumentRAG | None = None,
+    max_steps: int = MAX_AGENT_STEPS,
+    business_date: date | None = None,
+    trace_logger: TraceLogger | None = None,
+) -> CourseSupportAgent:
+    """Фабрика для явного выбора версии агента ('baseline' или 'improved') независимо от LLM."""
+    normalized = version.strip().lower()
+    if normalized == "baseline":
+        return CourseSupportAgent(
+            llm_adapter=llm_adapter,
+            session_store=session_store,
+            db_path=db_path,
+            prompt_path=BASELINE_PROMPT_PATH,
+            agent_version="baseline",
+            enable_documents=False,
+            document_search_fn=None,
+            max_steps=max_steps,
+            business_date=business_date,
+            trace_logger=trace_logger,
+        )
+    if normalized == "improved":
+        rag_engine = rag or DocumentRAG()
+        return CourseSupportAgent(
+            llm_adapter=llm_adapter,
+            session_store=session_store,
+            db_path=db_path,
+            prompt_path=IMPROVED_PROMPT_PATH,
+            agent_version="improved",
+            enable_documents=True,
+            document_search_fn=rag_engine.search_as_dicts,
+            max_steps=max_steps,
+            business_date=business_date,
+            trace_logger=trace_logger,
+        )
+    raise ValueError(f"Неизвестная версия агента: {version!r}. Допустимы 'baseline' и 'improved'.")
