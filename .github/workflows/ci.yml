@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      LLM_MODE: mock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install fixed CI dependencies
+        run: python -m pip install -r requirements-ci.txt
+      - name: Rebuild disposable shop database from teacher SQL
+        run: python -m scripts.init_db --db data/shop.db
+      - name: Import API, agent and evaluation modules
+        run: python -c "import app.api, app.agent, app.tracing, eval.metrics, eval.run_eval"
+      - name: Run unit, business, database, security, API and quality-gate tests
+        run: python -m pytest -v

@@ -1,0 +1,83 @@
+# Course Support Agent
+
+Учебный агент поддержки магазина онлайн-курсов. Baseline использует SQL-инструменты,
+Improved дополнительно применяет локальный RAG по `docs/`. Бизнес-операции
+выполняются только после серверной проверки и одноразового подтверждения.
+Основные требования — в `PROJECT_SPEC.md`; состояние работы — в `PROJECT_STATUS.md`.
+
+## Локальный запуск и тесты
+
+Нужен Python 3.12. В существующем окружении проекта:
+
+```bash
+./.conda-env/bin/python -m pip install -r requirements.txt
+PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m pytest -v
+PYTHON_DOTENV_DISABLED=1 LLM_MODE=mock ./.conda-env/bin/python -m scripts.serve
+```
+
+Сервер слушает `127.0.0.1:8000`. При первом запуске `scripts.serve` создаёт
+`data/runtime/shop.db` из исходного `data/shop.sql`; основную `data/shop.db`
+он не меняет. Состояние сессий и JSONL-трассы также находятся в `data/runtime/`.
+Проверка трёх маршрутов:
+
+```bash
+curl -s http://127.0.0.1:8000/health
+curl -s http://127.0.0.1:8000/version
+curl -s -H 'Content-Type: application/json' -d '{"message":"Здравствуйте"}' http://127.0.0.1:8000/ask
+```
+
+Для продолжения диалога передайте полученный `session_id` в следующем JSON.
+Подготовленный возврат или сертификат возвращает `pending_action` и команду
+`ПОДТВЕРЖДАЮ <action_id>`; само подтверждение не вызывает LLM.
+
+Режим `mock` включён по умолчанию и отвечает тестовой фразой; это проверка
+инфраструктуры, а не качества модели. Реальный режим выбирается **явно**:
+`LLM_MODE=real`, с `LLM_API_KEY` из защищённого окружения. Не помещайте ключ в
+код, Dockerfile или командную строку. Настройки `AGENT_VERSION` (`baseline` или
+`improved`), `LLM_MODEL`, `LLM_BASE_URL`, `SHOP_DB_PATH`, `APP_STATE_DB_PATH`,
+`TRACE_LOG_PATH`, `API_HOST` и `API_PORT` читаются из переменных окружения.
+`/health` проверяет только локальные базы и не обращается к LLM.
+
+## Docker
+
+Образ включает только API, SQL-источник, документы, промпты и необходимые
+Python-библиотеки. Для воспроизводимости передайте Git-коммит в метку сборки:
+
+```bash
+docker build --build-arg APP_GIT_COMMIT=<commit> -t course-support-agent:stage5-<commit> .
+docker run --name course-agent-smoke --rm \
+  --publish 127.0.0.1:8000:8000 \
+  --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+  --pids-limit=128 --memory=1g --cpus=2 \
+  --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --tmpfs /state:rw,noexec,nosuid,size=64m,uid=10001,gid=10001 \
+  --env LLM_MODE=mock course-support-agent:stage5-<commit>
+```
+
+Во втором терминале выполните три `curl`-команды выше. Остановите контейнер
+через `Ctrl+C` (либо `docker stop course-agent-smoke`). `--tmpfs /state`
+сохраняет сессии во время работы контейнера и удаляет их после остановки.
+Для долговременного хранения вместо него используйте отдельный Docker volume
+на `/state`; не монтируйте домашнюю папку или Docker Socket. `shop.db` создаётся
+в `/state` из SQL при первом запуске, не копируется из локальной runtime-базы.
+Контейнер работает как UID/GID 10001, без GPU; root filesystem доступна только
+для чтения, запись разрешена в `/state` и `/tmp`. Исходящий интернет **не
+заблокирован**: он необходим при явном включении real-режима.
+
+Real-режим контейнера включается отдельной переменной `LLM_MODE=real` и
+предоставлением `LLM_API_KEY` во время запуска через безопасный механизм
+окружения. Не встраивайте `.env` в образ. В текущих тестах и CI реальные
+LLM-запросы не выполняются.
+
+## Evaluation и CI
+
+Методика, результаты трёх сохранённых real-экспериментов и ограничения
+ИИ-подготовленных оценок описаны в `eval/stage4_report.md`. Mock-проверка:
+
+```bash
+PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m eval.run_eval --mode mock
+```
+
+GitHub Actions workflow находится в `.github/workflows/ci.yml`: он создаёт
+тестовую базу из `shop.sql` и запускает тесты в mock-режиме без API-ключа.
+Пока remote не подключён, фактический запуск Actions не подтверждён.

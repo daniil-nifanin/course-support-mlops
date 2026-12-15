@@ -1,0 +1,7 @@
+# Pinned runtime subset of requirements.txt; no MLflow or test packages in the image.
+fastapi==0.165.2
+uvicorn==0.55.0
+pydantic==2.14.4
+httpx==0.28.1
+python-dotenv==1.2.4
+scikit-learn==1.9.1

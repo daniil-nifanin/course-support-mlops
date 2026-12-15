@@ -1,0 +1,17 @@
+# Whitelist only the runtime source needed by the image.
+**
+!Dockerfile
+!requirements-api.txt
+!app/
+!app/**
+!scripts/
+!scripts/init_db.py
+!scripts/serve.py
+!data/
+!data/shop.sql
+!docs/
+!docs/rules.md
+!docs/courses.md
+!prompts/
+!prompts/baseline.md
+!prompts/improved.md
