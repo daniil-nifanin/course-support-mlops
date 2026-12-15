@@ -1,6 +1,6 @@
-# Project status — 2026-12-15
+# Project status — 2026-12-16
 
-Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current authorized scope: close stage 4 and implement stage 5 (API, Docker, CI). No further external LLM requests without user approval. No remote Git repository or publication.
+Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current scope: complete stage 5 and verify GitHub Actions. No further external LLM requests without user approval. Stage 6 has not started.
 
 ## Verified baseline
 
@@ -43,9 +43,9 @@ The teacher has not specified what happens to an already issued certificate afte
 - When an action is prepared, the server now puts the exact one-time confirmation and cancellation commands in the reply, even if the LLM uses a placeholder, falsely claims completion, or fails after preparation.
 - Verification: the final local suite has `58 passed`. Original 32 tests remain; two test fixtures now explicitly set the user email required by the corrected access rule.
 
-## Remaining stages
+## Planned after stage 5
 
-- Stage 5 (FastAPI, Docker, CI) is authorized now. Then MLflow/Registry, pipeline/Airflow, monitoring/rollback, final documentation and reproducibility checks remain.
+- MLflow/Registry, pipeline/Airflow, monitoring/rollback, final documentation and reproducibility checks remain. Start only after separate user authorization.
 
 ## Stage 4 infrastructure completed
 
@@ -86,5 +86,7 @@ The teacher has not specified what happens to an already issued certificate afte
 - New API tests cover validation without model calls, model failure, session creation/continuation/isolation, one-time confirmation and no false completion claim, privacy filtering, health, version and structured traces. Full local suite: **77 passed**, one upstream FastAPI/TestClient deprecation warning. Local CI commands (module import, temp DB initialization from teacher SQL, full pytest, `pip check`) passed in the existing environment.
 - Built and ran `course-support-agent:stage5-caab117` from Git commit `caab1174013ea13d5f9f9d4a08c69f3bdefb1e27` (image ID `sha256:5a545d574247536fe3b8b4824f4fc0cb811dc0dc23e6dcb20127278bc4959c61`). Initial image failed because copied SQL retained unreadable source permissions; Dockerfile `COPY --chown` fixed this before the verified build. Smoke-test `/health`, `/version`, `/ask` and same-session continuation passed on `127.0.0.1:8766`. Test container was stopped; the temporary debug container created for the failure was removed. No user Docker resources were deleted.
 - Docker inspect and exec verified UID/GID 10001, read-only root filesystem, `cap-drop=ALL`, `no-new-privileges`, 128 PID limit, 1 GiB memory limit, only `/state` and `/tmp` writable tmpfs, no host bind mounts, and host port bound to 127.0.0.1. Image inspection found no `.env`, `.git`, `.conda-env`, local `data/shop.db` or eval artifacts. Outbound network was not blocked or claimed blocked.
-- `.github/workflows/ci.yml` uses fixed direct API/test dependencies, rebuilds `data/shop.db` from SQL inside CI, imports modules and runs all tests with `LLM_MODE=mock` and dotenv disabled. There is no Git remote, so an actual GitHub Actions run has **not** been verified. No push was performed.
-- Stage 5 completion criterion from `PROJECT_SPEC.md` is met locally: documented launch, three routes, structured logs, built and smoke-tested container, and tests without paid LLM requests. Stage 6 (MLflow/Registry) is not started. The AI-assisted review scores from stage 4 remain pending user confirmation, and real external LLM availability was not probed in stage 5.
+- `.github/workflows/ci.yml` uses fixed direct API/test dependencies, rebuilds `data/shop.db` from SQL inside CI, imports modules and runs all tests with `LLM_MODE=mock` and dotenv disabled. The specified `origin` is `https://github.com/daniil-nifanin/course-support-agent.git`; the authenticated GitHub API confirmed that the repository is private with default branch `main`.
+- Before first push, all 12 local commits (61 historical paths, 101 distinct blob/path pairs) were checked for forbidden paths, common credential formats, non-synthetic email domains, SQLite headers, raw logs/evaluation exports and large files. No flags were found. This is a pattern-based audit, not a proof against every possible undisclosed secret. `.env` was not opened. The exact branch `main` was pushed after user approval.
+- [GitHub Actions run 49650207119](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49650207119) for commit `ad69169bf51d10889c8a01b74720b72c3ac69452` completed successfully. All workflow steps passed; its pytest log reports **77 passed**. No API key or real LLM was used.
+- Stage 5 completion criteria from `PROJECT_SPEC.md` are met: documented launch, three routes, structured logs, built and smoke-tested container, and successful GitHub Actions CI. Stage 6 (MLflow/Registry) is not started. The AI-assisted review scores from stage 4 remain pending user confirmation, and real external LLM availability was not probed in stage 5.

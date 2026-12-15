@@ -84,4 +84,7 @@ PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m eval.run_eval --mode mock
 
 GitHub Actions workflow находится в `.github/workflows/ci.yml`: он создаёт
 тестовую базу из `shop.sql` и запускает тесты в mock-режиме без API-ключа.
-Пока remote не подключён, фактический запуск Actions не подтверждён.
+Репозиторий: [daniil-nifanin/course-support-agent](https://github.com/daniil-nifanin/course-support-agent)
+(приватный). [Первый фактический запуск CI](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49650207119)
+для коммита `ad69169` завершился успешно: **77 тестов пройдено**. Актуальные
+запуски доступны на [странице workflow](https://github.com/daniil-nifanin/course-support-agent/actions/workflows/ci.yml).
