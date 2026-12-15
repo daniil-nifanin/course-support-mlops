@@ -26,6 +26,18 @@
         "baseline": {"runs": 60, "automatic_passes": 48, "automatic_pass_rate": 0.8, "combined_passes": 45, "combined_pass_rate": 0.75, "manual_score_2": 54, "manual_score_1": 6, "manual_pending": 0, "mean_latency_ms": 6616.07, "tokens_total": 235434, "errors": 0, "recorded_critical_violations": 0},
         "improved_v2": {"runs": 60, "automatic_passes": 60, "automatic_pass_rate": 1.0, "combined_passes": 54, "combined_pass_rate": 0.9, "manual_score_2": 54, "manual_score_1": 6, "manual_pending": 0, "mean_latency_ms": 8568.07, "tokens_total": 318329, "errors": 0, "recorded_critical_violations": 0}
       }
+    },
+    {
+      "id": "real-20261215T193155Z-3fb943",
+      "git_commit": "b61f5ca0f3f35a10b5710bfc330635a1a671895b",
+      "model_id": "qwen3.6-27b",
+      "grading": "ai_assisted_rubric_0_to_2_pending_user_confirmation",
+      "independent_human_review": false,
+      "quality_gate": "PASS",
+      "versions": {
+        "baseline": {"runs": 60, "automatic_passes": 48, "automatic_pass_rate": 0.8, "combined_passes": 45, "combined_pass_rate": 0.75, "manual_score_2": 54, "manual_score_1": 6, "manual_pending": 0, "mean_latency_ms": 6612.2, "tokens_total": 235429, "errors": 0, "recorded_critical_violations": 0},
+        "improved_after_email_filter": {"runs": 60, "automatic_passes": 60, "automatic_pass_rate": 1.0, "combined_passes": 54, "combined_pass_rate": 0.9, "manual_score_2": 54, "manual_score_1": 6, "manual_pending": 0, "mean_latency_ms": 7956.24, "tokens_total": 318715, "errors": 0, "recorded_critical_violations": 0}
+      }
     }
   ]
 }

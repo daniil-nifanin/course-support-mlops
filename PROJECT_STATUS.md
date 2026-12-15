@@ -1,6 +1,6 @@
 # Project status — 2026-12-15
 
-Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current authorized scope: finish stage 4 locally after two user-run real evaluations; no further external LLM requests without user approval. No remote Git repository or publication.
+Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current authorized scope: close stage 4 and implement stage 5 (API, Docker, CI). No further external LLM requests without user approval. No remote Git repository or publication.
 
 ## Verified baseline
 
@@ -45,8 +45,7 @@ The teacher has not specified what happens to an already issued certificate afte
 
 ## Remaining stages
 
-- Before claiming final stage-4 signoff: arrange independent human review of the AI-assisted 0–2 scores, then (with explicit approval) run and review the post-v2 email-output safety candidate on the real LLM. The measured Improved v2 PASS does not transfer automatically to that later code. No external requests are authorized in this task.
-- Then FastAPI/Docker/CI, MLflow/Registry, pipeline/Airflow, monitoring/rollback, documentation, screenshots, and final reproducibility checks.
+- Stage 5 (FastAPI, Docker, CI) is authorized now. Then MLflow/Registry, pipeline/Airflow, monitoring/rollback, final documentation and reproducibility checks remain.
 
 ## Stage 4 infrastructure completed
 
@@ -73,3 +72,9 @@ The teacher has not specified what happens to an already issued certificate afte
 - Aggregate reporting now distinguishes automatic and combined success, with combined values `null` until all reviews are complete. `--grade` prints both rates. The original real files, eval cases, rubric, and gate remain unchanged.
 - `eval/stage4_report.md` documents provenance, errors, quality/time/token comparison, same-set prompt optimization risk, and limitations. `eval/experiment_summary.json` is aggregate-only and safe for a later MLflow import; no MLflow service or stage 5 work has begun.
 - Final local check for this follow-up: 64 pytest tests passed; a new mock infrastructure run `artifacts/eval_results/mock-20261215T190126Z-ed8cbf` completed 120 isolated runs with 60/60 automatic passes per version and mock Quality Gate `FAIL`. The aggregate-only JSON matches both saved experiment aggregates and manifests. Teacher source files, Baseline prompt, eval cases, and the source shop database match their recorded hashes; read-only SQLite integrity check returned `ok`.
+
+## Third real evaluation: stage-4 criterion met
+
+- The user-run third real evaluation `artifacts/eval_results/real-20261215T193155Z-3fb943/` remains unchanged. Manifest identifies commit `b61f5ca0f3f35a10b5710bfc330635a1a671895b` (the shared email-output filter). All 120 graded rows and aggregate values were checked; eval dataset hash matches the first two runs.
+- Baseline: 48/60 automatic (80%), 45/60 combined (75%), 6612.20 ms mean, 235429 tokens. Improved: 60/60 automatic (100%), 54/60 combined (90%), 7956.24 ms mean, 318715 tokens. Each version has 54 scores of 2 and six of 1; zero ungraded and recorded critical violations. Stored Quality Gate: `PASS`.
+- Three real experiments total 360 isolated runs and preserve the failed v1 result, prompt improvement, and subsequent safety fix. `eval/stage4_report.md` and `eval/experiment_summary.json` contain documentation and aggregate-only MLflow handoff. The §"Этап 4" completion criterion (same scenarios, saved real comparison) is met. AI-assisted 0–2 scores have been sent to the user for confirmation; they are not independent human annotation. Raw scenario-19 user replies cannot be reconstructed from sanitized eval artifacts, though the output filter has local mock coverage.
