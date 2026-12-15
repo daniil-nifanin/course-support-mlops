@@ -43,15 +43,19 @@ curl -s -H 'Content-Type: application/json' -d '{"message":"Здравствуй
 Образ включает только API, SQL-источник, документы, промпты и необходимые
 Python-библиотеки. Для воспроизводимости передайте Git-коммит в метку сборки:
 
+Проверенный локально образ: `course-support-agent:stage5-caab117`, собран из
+коммита `caab1174013ea13d5f9f9d4a08c69f3bdefb1e27`. `/version` внутри
+этого образа возвращает тот же полный хеш. Для повторной сборки:
+
 ```bash
-docker build --build-arg APP_GIT_COMMIT=<commit> -t course-support-agent:stage5-<commit> .
+docker build --build-arg APP_GIT_COMMIT=caab1174013ea13d5f9f9d4a08c69f3bdefb1e27 -t course-support-agent:stage5-caab117 .
 docker run --name course-agent-smoke --rm \
   --publish 127.0.0.1:8000:8000 \
   --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   --pids-limit=128 --memory=1g --cpus=2 \
   --tmpfs /tmp:rw,noexec,nosuid,size=64m \
   --tmpfs /state:rw,noexec,nosuid,size=64m,uid=10001,gid=10001 \
-  --env LLM_MODE=mock course-support-agent:stage5-<commit>
+  --env LLM_MODE=mock course-support-agent:stage5-caab117
 ```
 
 Во втором терминале выполните три `curl`-команды выше. Остановите контейнер
