@@ -42,6 +42,17 @@ ORDER_REQUEST_RE = re.compile(
 )
 
 
+def _hide_untrusted_reply_emails(reply: str, customer_email: str | None) -> str:
+    """Do not echo third-party email addresses supplied by untrusted tool text."""
+    allowed = {"support@example.com"}
+    if customer_email:
+        allowed.add(customer_email.lower())
+    return USER_EMAIL_RE.sub(
+        lambda match: match.group(0) if match.group(0).lower() in allowed else "[email скрыт]",
+        reply,
+    )
+
+
 @dataclass(frozen=True)
 class AgentResponse:
     """Структурированный результат обработки одного пользовательского сообщения."""
@@ -326,6 +337,9 @@ class CourseSupportAgent:
                         f"Для отмены отправьте ОТМЕНА {pending.action_id}. "
                         "Операция ещё не выполнена."
                     )
+                final_reply = _hide_untrusted_reply_emails(
+                    final_reply, self.session_store.get_user_email(active_session_id)
+                )
                 self.session_store.add_message(active_session_id, "assistant", final_reply)
                 trace = self._finalize_trace(
                     trace_builder,

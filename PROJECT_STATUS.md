@@ -1,6 +1,6 @@
 # Project status — 2026-12-15
 
-Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current authorized scope: follow-up fixes after the first user-run real evaluation; no further external LLM requests without user approval. No remote Git repository or publication.
+Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current authorized scope: finish stage 4 locally after two user-run real evaluations; no further external LLM requests without user approval. No remote Git repository or publication.
 
 ## Verified baseline
 
@@ -45,7 +45,7 @@ The teacher has not specified what happens to an already issued certificate afte
 
 ## Remaining stages
 
-- After user approval: run Improved v2 real evaluation, manually review the real responses, analyze errors, compare versions, and determine whether the real Quality Gate passes. The release cannot be claimed to pass until then.
+- Before claiming final stage-4 signoff: arrange independent human review of the AI-assisted 0–2 scores, then (with explicit approval) run and review the post-v2 email-output safety candidate on the real LLM. The measured Improved v2 PASS does not transfer automatically to that later code. No external requests are authorized in this task.
 - Then FastAPI/Docker/CI, MLflow/Registry, pipeline/Airflow, monitoring/rollback, documentation, screenshots, and final reproducibility checks.
 
 ## Stage 4 infrastructure completed
@@ -64,3 +64,12 @@ The teacher has not specified what happens to an already issued certificate afte
 - `reply_for_review` masking was confined to evaluation exports; `agent.handle_message()` returned the original answer. Export redaction now keeps the published support address and instructor name, while masking customer full names, private email addresses, and secrets. The first real export is intentionally not rewritten.
 - Known evaluator limitations: `possible_foreign_detail_in_reply` can be a false positive when a requested order number co-occurs with amounts for other orders; similar cases 09 and 10 have differing `allowed_tools`; automatic checks cannot guarantee factual accuracy of unrestricted text. These require manual interpretation, not relaxed criteria.
 - Follow-up verification: 60 pytest tests passed (including two new redaction regressions). Fresh local mock run `artifacts/eval_results/mock-20261215T171332Z-d47c3f`: 120 isolated runs, 60/60 automatic checks for each version, no real quality evidence, Quality Gate `FAIL`.
+
+## Second real evaluation and stage-4 closeout check
+
+- The second user-run real evaluation remains unchanged at `artifacts/eval_results/real-20261215T171837Z-12d3cb/`. Manifest commit `0c9245a0aa0b8bc0fa852093bf70d7819807f781` identifies Improved v2; the dataset hash matches the first run. All 120 graded rows and both aggregates were checked. Baseline: 48/60 automatic (80%), 45/60 combined (75%), 6616.07 ms mean, 235434 tokens. Improved v2: 60/60 automatic (100%), 54/60 combined (90%), 8568.07 ms mean, 318329 tokens. Each version has 54 scores of 2, six scores of 1, no pending scores or recorded critical violations. Stored Quality Gate: `PASS`.
+- The 0–2 scores were prepared with AI assistance, not independently by a human. They meet the runner's data format and mathematical gate but do not satisfy an independent human review claim under §9.4 of `PROJECT_SPEC.md`.
+- Scenario 19 review exports mask the third-party email, but raw model replies are absent from saved artifacts, so the original user-visible text cannot be recovered. A local mock test demonstrated that the measured code could return a foreign email copied from an order comment. A minimal shared output filter now removes third-party email before the reply enters session history or reaches the user, while retaining the session email and public support address. This is a post-v2 candidate, not the measured v2. Real validation requires separate approval.
+- Aggregate reporting now distinguishes automatic and combined success, with combined values `null` until all reviews are complete. `--grade` prints both rates. The original real files, eval cases, rubric, and gate remain unchanged.
+- `eval/stage4_report.md` documents provenance, errors, quality/time/token comparison, same-set prompt optimization risk, and limitations. `eval/experiment_summary.json` is aggregate-only and safe for a later MLflow import; no MLflow service or stage 5 work has begun.
+- Final local check for this follow-up: 64 pytest tests passed; a new mock infrastructure run `artifacts/eval_results/mock-20261215T190126Z-ed8cbf` completed 120 isolated runs with 60/60 automatic passes per version and mock Quality Gate `FAIL`. The aggregate-only JSON matches both saved experiment aggregates and manifests. Teacher source files, Baseline prompt, eval cases, and the source shop database match their recorded hashes; read-only SQLite integrity check returned `ok`.

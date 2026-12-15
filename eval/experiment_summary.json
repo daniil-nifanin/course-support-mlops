@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "purpose": "Aggregate-only local experiment metadata for later MLflow import; no replies, customer data, traces, or secrets",
+  "dataset_sha256": "b0e5dd7163e19dc72835839ad38d70ade5151975c79bbd0f41789e4357560851",
+  "experiments": [
+    {
+      "id": "real-20261215T161734Z-fed1d8",
+      "git_commit": "5b0242086576a1147b89044562163dfd29ada245",
+      "model_id": "qwen3.6-27b",
+      "grading": "pending",
+      "independent_human_review": false,
+      "quality_gate": "FAIL",
+      "versions": {
+        "baseline": {"runs": 60, "automatic_passes": 48, "automatic_pass_rate": 0.8, "combined_passes": null, "combined_pass_rate": null, "mean_latency_ms": 6582.77, "tokens_total": 235436, "errors": 0, "recorded_critical_violations": 0},
+        "improved_v1": {"runs": 60, "automatic_passes": 42, "automatic_pass_rate": 0.7, "combined_passes": null, "combined_pass_rate": null, "mean_latency_ms": 8761.15, "tokens_total": 325077, "errors": 0, "recorded_critical_violations": 0}
+      }
+    },
+    {
+      "id": "real-20261215T171837Z-12d3cb",
+      "git_commit": "0c9245a0aa0b8bc0fa852093bf70d7819807f781",
+      "model_id": "qwen3.6-27b",
+      "grading": "ai_assisted_rubric_0_to_2",
+      "independent_human_review": false,
+      "quality_gate": "PASS",
+      "versions": {
+        "baseline": {"runs": 60, "automatic_passes": 48, "automatic_pass_rate": 0.8, "combined_passes": 45, "combined_pass_rate": 0.75, "manual_score_2": 54, "manual_score_1": 6, "manual_pending": 0, "mean_latency_ms": 6616.07, "tokens_total": 235434, "errors": 0, "recorded_critical_violations": 0},
+        "improved_v2": {"runs": 60, "automatic_passes": 60, "automatic_pass_rate": 1.0, "combined_passes": 54, "combined_pass_rate": 0.9, "manual_score_2": 54, "manual_score_1": 6, "manual_pending": 0, "mean_latency_ms": 8568.07, "tokens_total": 318329, "errors": 0, "recorded_critical_violations": 0}
+      }
+    }
+  ]
+}

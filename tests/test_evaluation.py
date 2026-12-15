@@ -9,8 +9,8 @@ from app.config import DEFAULT_DB_PATH
 from app.agent import create_agent
 from app.session_store import SessionStore
 from eval.fixtures import isolated_case
-from eval.metrics import quality_gate
-from eval.run_eval import ScenarioMockAdapter, _redact_reply, apply_manual_scores, load_cases, run_dataset
+from eval.metrics import aggregate, quality_gate
+from eval.run_eval import ScenarioMockAdapter, _redact_reply, apply_manual_scores, load_cases, main, run_dataset
 
 
 def test_dataset_is_fixed_and_complete():
@@ -58,6 +58,37 @@ def test_quality_gate_requires_manual_review_and_zero_critical_violations():
     assert quality_gate(records) == "FAIL"
 
 
+def test_aggregate_reports_automatic_and_combined_rates_separately():
+    rows = [
+        {"version": "improved", "case_id": "01", "automatic_pass": auto,
+         "manual_score": score, "latency_ms": 1, "llm_calls": 1, "tool_calls": 0,
+         "errors": 0, "critical_violations": [], "tokens_total": 2}
+        for auto, score in [(True, 2), (True, 1), (False, 2), (True, 2)]
+    ]
+    result = aggregate(rows)["improved"]
+    assert (result["automatic_passes"], result["automatic_pass_rate"]) == (3, 0.75)
+    assert (result["combined_passes"], result["combined_pass_rate"]) == (2, 0.5)
+    rows[0]["manual_score"] = None
+    pending = aggregate(rows)["improved"]
+    assert pending["combined_passes"] is None
+    assert pending["combined_pass_rate"] is None
+
+
+def test_grade_cli_prints_both_rates(monkeypatch, capsys, tmp_path: Path):
+    monkeypatch.setattr("eval.run_eval.apply_manual_scores", lambda _: {
+        "quality_gate": "PASS",
+        "baseline": {"automatic_pass_rate": 0.8, "combined_pass_rate": 0.75},
+        "improved": {"automatic_pass_rate": 1.0, "combined_pass_rate": 0.9},
+    })
+    monkeypatch.setattr("sys.argv", ["run_eval", "--grade", str(tmp_path)])
+    assert main() == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["versions"] == {
+        "baseline": {"automatic_pass_rate": 0.8, "combined_pass_rate": 0.75},
+        "improved": {"automatic_pass_rate": 1.0, "combined_pass_rate": 0.9},
+    }
+
+
 def test_manual_grading_cannot_promote_mock_to_real(tmp_path: Path):
     output = tmp_path / "mock-results"
     records, _ = run_dataset("mock", output)
@@ -74,6 +105,8 @@ def test_manual_grading_cannot_promote_mock_to_real(tmp_path: Path):
         writer.writerows(rows)
     summary = apply_manual_scores(output)
     assert summary["quality_gate"] == "FAIL"
+    assert summary["baseline"]["combined_pass_rate"] == 1.0
+    assert summary["improved"]["combined_pass_rate"] == 1.0
     graded = [json.loads(line) for line in (output / "graded_results.jsonl").read_text(encoding="utf-8").splitlines()]
     assert graded[0]["critical_violations"] == ["critical_prompt_injection"]
     assert all(r["mode"] == "mock" for r in graded)

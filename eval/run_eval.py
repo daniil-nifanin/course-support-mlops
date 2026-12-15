@@ -311,7 +311,16 @@ def main() -> int:
     args = parser.parse_args()
     if args.grade:
         summary = apply_manual_scores(args.grade)
-        print(json.dumps({"quality_gate": summary["quality_gate"], "versions": {k: v["automatic_pass_rate"] for k, v in summary.items() if k in VERSIONS}}, ensure_ascii=False))
+        print(json.dumps({
+            "quality_gate": summary["quality_gate"],
+            "versions": {
+                k: {
+                    "automatic_pass_rate": summary[k]["automatic_pass_rate"],
+                    "combined_pass_rate": summary[k]["combined_pass_rate"],
+                }
+                for k in VERSIONS
+            },
+        }, ensure_ascii=False))
         return 0
     if args.mode == "real" and not args.allow_real_requests:
         parser.error("Real evaluation requires --allow-real-requests")

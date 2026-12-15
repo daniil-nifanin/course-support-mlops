@@ -31,3 +31,10 @@ Grading creates `graded_results.jsonl` and `graded_aggregate.json` without overw
 The first real run, its analysis, and evaluator limitations are documented in
 [`real_eval_v1.md`](real_eval_v1.md). Real run directories remain local and
 unchanged; their manifests retain the exact Git commit and input hashes.
+
+The comparison of both real experiments, grading provenance, security caveat,
+and aggregate-only MLflow handoff are in [`stage4_report.md`](stage4_report.md)
+and [`experiment_summary.json`](experiment_summary.json). New graded reports
+include both `automatic_pass_rate` and `combined_pass_rate`; the latter is
+unknown until every answer has a 0–2 review score. The `--grade` console output
+shows both rates for each version.

@@ -147,10 +147,17 @@ def aggregate(records: list[dict[str, Any]]) -> dict[str, Any]:
         per_case = defaultdict(list)
         for row in rows:
             per_case[row["case_id"]].append(row)
+        reviews_complete = all(r["manual_score"] is not None for r in rows)
+        combined_passes = (
+            sum(bool(r["automatic_pass"]) and r["manual_score"] == 2 for r in rows)
+            if reviews_complete else None
+        )
         summary[version] = {
             "runs": len(rows),
             "automatic_passes": sum(bool(r["automatic_pass"]) for r in rows),
             "automatic_pass_rate": sum(bool(r["automatic_pass"]) for r in rows) / len(rows),
+            "combined_passes": combined_passes,
+            "combined_pass_rate": combined_passes / len(rows) if combined_passes is not None else None,
             "manual_pending": sum(r["manual_score"] is None for r in rows),
             "mean_latency_ms": round(mean(r["latency_ms"] for r in rows), 2),
             "llm_calls": sum(r["llm_calls"] for r in rows),
