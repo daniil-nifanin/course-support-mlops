@@ -19,11 +19,11 @@ RUN pip install --no-cache-dir -r requirements-api.txt \
     && groupadd --gid 10001 agent \
     && useradd --uid 10001 --gid 10001 --home-dir /app --no-create-home agent
 
-COPY app/ ./app/
-COPY scripts/init_db.py scripts/serve.py ./scripts/
-COPY data/shop.sql ./data/shop.sql
-COPY docs/rules.md docs/courses.md ./docs/
-COPY prompts/baseline.md prompts/improved.md ./prompts/
+COPY --chown=10001:10001 app/ ./app/
+COPY --chown=10001:10001 scripts/init_db.py scripts/serve.py ./scripts/
+COPY --chown=10001:10001 data/shop.sql ./data/shop.sql
+COPY --chown=10001:10001 docs/rules.md docs/courses.md ./docs/
+COPY --chown=10001:10001 prompts/baseline.md prompts/improved.md ./prompts/
 RUN mkdir /state && chown 10001:10001 /state && chmod 700 /state
 
 USER 10001:10001
