@@ -222,6 +222,7 @@ class CourseSupportAgent:
         tool_calls_used = 0
         tool_names: list[str] = []
         order_tool_verified = False
+        prepared_tool_payload: dict[str, Any] | None = None
 
         while True:
             if time.perf_counter() - started_at > MAX_REQUEST_TIME_SEC:
@@ -241,8 +242,16 @@ class CourseSupportAgent:
                     "Извините, сейчас не удалось получить ответ от языковой модели. "
                     "Попробуйте повторить запрос позже."
                 )
-                self.session_store.add_message(active_session_id, "assistant", reply)
                 pending = self.session_store.get_latest_pending_action(active_session_id)
+                if (prepared_tool_payload and pending and
+                    pending.action_id == prepared_tool_payload.get("action_id")):
+                    reply = (
+                        f"Действие по заказу {pending.order_id} подготовлено, но модель не завершила ответ. "
+                        f"Для подтверждения отправьте ПОДТВЕРЖДАЮ {pending.action_id}. "
+                        f"Для отмены отправьте ОТМЕНА {pending.action_id}. "
+                        "Операция ещё не выполнена."
+                    )
+                self.session_store.add_message(active_session_id, "assistant", reply)
                 trace = self._finalize_trace(
                     trace_builder,
                     started_at,
@@ -301,8 +310,23 @@ class CourseSupportAgent:
                         final_reply = "Укажите email покупателя в сообщении, чтобы проверить заказ."
                     elif not order_tool_verified:
                         final_reply = "Не удалось проверить заказ по базе данных. Пожалуйста, повторите запрос."
-                self.session_store.add_message(active_session_id, "assistant", final_reply)
                 pending = self.session_store.get_latest_pending_action(active_session_id)
+                if (prepared_tool_payload and pending and
+                    pending.action_id == prepared_tool_payload.get("action_id")):
+                    if pending.action_type == "refund":
+                        action_summary = (
+                            f"Возврат по заказу {pending.order_id} на сумму "
+                            f"{prepared_tool_payload['refund_amount']} ₽ подготовлен. "
+                        )
+                    else:
+                        action_summary = f"Выдача сертификата по заказу {pending.order_id} подготовлена. "
+                    final_reply = (
+                        action_summary + str(prepared_tool_payload.get("message", "")) + " "
+                        f"Для подтверждения отправьте ПОДТВЕРЖДАЮ {pending.action_id}. "
+                        f"Для отмены отправьте ОТМЕНА {pending.action_id}. "
+                        "Операция ещё не выполнена."
+                    )
+                self.session_store.add_message(active_session_id, "assistant", final_reply)
                 trace = self._finalize_trace(
                     trace_builder,
                     started_at,
@@ -373,6 +397,13 @@ class CourseSupportAgent:
 
                 tool_calls_used += 1
                 tool_names.append(tc.name)
+                if tool_meta["ok"] and tc.name in ("prepare_refund", "prepare_certificate"):
+                    try:
+                        candidate = json.loads(tool_result)
+                    except ValueError:
+                        candidate = {}
+                    if candidate.get("prepared") and candidate.get("action_id"):
+                        prepared_tool_payload = candidate
                 if tool_meta["ok"] and tc.name in {
                     "search_orders", "get_order_details", "check_refund", "prepare_refund",
                     "check_certificate", "prepare_certificate",

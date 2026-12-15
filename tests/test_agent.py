@@ -129,6 +129,8 @@ def test_refund_prepare_confirm_and_security_checks(tmp_path: Path) -> None:
     assert prep_resp.status == "success"
     assert prep_resp.pending_action is not None
     action_id = prep_resp.pending_action.action_id
+    assert f"ПОДТВЕРЖДАЮ {action_id}" in prep_resp.reply
+    assert f"ОТМЕНА {action_id}" in prep_resp.reply
 
     # Пока не подтверждено — база магазина не изменилась.
     with managed_connection(db_path) as conn:
@@ -352,6 +354,7 @@ def test_certificate_prepare_and_confirm_end_to_end(tmp_path: Path) -> None:
     prep_resp = agent.handle_message("Выдай сертификат по заказу A-105 для anna.belova@example.com")
     assert prep_resp.status == "success"
     assert prep_resp.pending_action is not None
+    assert f"ПОДТВЕРЖДАЮ {prep_resp.pending_action.action_id}" in prep_resp.reply
 
     confirm_resp = agent.handle_message(
         f"ПОДТВЕРЖДАЮ {prep_resp.pending_action.action_id}",
@@ -364,4 +367,3 @@ def test_certificate_prepare_and_confirm_end_to_end(tmp_path: Path) -> None:
         cert = conn.execute("SELECT * FROM certificates WHERE order_id = 'A-105';").fetchone()
         assert cert is not None
         assert cert["created_at"] == "2026-12-15"
-

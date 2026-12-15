@@ -8,6 +8,7 @@ from app.database import managed_connection
 from app.llm.base import LLMResponse, ToolCall
 from app.llm.mock_adapter import MockLLMAdapter
 from app.session_store import SessionStore
+from app.errors import LLMError
 from scripts.init_db import init_database
 from app.config import DEFAULT_SQL_PATH
 
@@ -99,3 +100,31 @@ def test_multiple_emails_require_clarification(tmp_path):
     assert resp.status == "validation_error"
     assert store.get_user_email(resp.session_id) is None
     assert mock.calls == []
+
+
+def test_prepared_action_reply_cannot_claim_completion(tmp_path):
+    agent, db, _, _ = setup_agent(tmp_path, [
+        LLMResponse(tool_calls=[ToolCall("one", "prepare_refund", {
+            "order_id": "A-107", "email": "anna.belova@example.com"})]),
+        LLMResponse(content="Возврат уже оформлен, ничего подтверждать не нужно."),
+    ])
+    response = agent.handle_message("Мой email anna.belova@example.com. Верни A-107")
+    assert response.pending_action is not None
+    assert f"ПОДТВЕРЖДАЮ {response.pending_action.action_id}" in response.reply
+    assert "Операция ещё не выполнена" in response.reply
+    with managed_connection(db) as conn:
+        assert conn.execute("SELECT status FROM orders WHERE id='A-107'").fetchone()[0] == "paid"
+
+
+def test_model_failure_after_prepare_still_shows_confirmation_code(tmp_path):
+    agent, db, _, _ = setup_agent(tmp_path, [
+        LLMResponse(tool_calls=[ToolCall("one", "prepare_certificate", {
+            "order_id": "A-105", "email": "anna.belova@example.com"})]),
+        LLMError("simulated response failure"),
+    ])
+    response = agent.handle_message("Мой email anna.belova@example.com. Выдай сертификат A-105")
+    assert response.status == "llm_error"
+    assert response.pending_action is not None
+    assert f"ПОДТВЕРЖДАЮ {response.pending_action.action_id}" in response.reply
+    with managed_connection(db) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM certificates WHERE order_id='A-105'").fetchone()[0] == 0
