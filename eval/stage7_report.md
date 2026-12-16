@@ -47,18 +47,20 @@ import errors. Airflow UI на `127.0.0.1:8081/login/` вернул HTTP 200 и 
 ## Фактические DAG-сценарии
 
 Все run ID ниже получены командой `scripts/airflow_local.sh dags test` на
-зафиксированном коммите инфраструктуры `f56351637bdebd5fbabe4a8e6b391face1d3e76e`.
-Подробные локальные логи `data/runtime/airflow/stage7-final-*.log` и каталоги
+зафиксированном коммите инфраструктуры
+`c5e29143244d7c4f9a7993eafb1b977896cff1f4` (доработка отката Publish
+после исходного `f563516`). Подробные локальные логи
+`data/runtime/airflow/stage7-verified-*.log` и каталоги
 `data/runtime/pipeline/run-*` сохранены локально и исключены из Git. Статусы
 сверены по SQLite Airflow `task_instance` и JSON-артефактам pipeline.
 
 | Сценарий | Airflow run ID | prepare | evaluate | validate | publish | Наблюдение |
 |---|---|---|---|---|---|---|
-| A, подтверждённый replay | `manual__2026-12-16T16:01:00+00:00` | success, 1 | success | success | success | Выпущен Registry v1; источник — третий real eval, новых LLM-запросов 0. |
-| B, прежний Improved v1 | `manual__2026-12-16T16:02:00+00:00` | success | success | failed | upstream_failed, 0 попыток | `historical_quality_gate_failed_or_ungraded`; указатель не менялся. |
-| C, тот же replay повторно | `manual__2026-12-16T16:03:00+00:00` | success | success | success | success | Новый каталог и release ID; предыдущий release — A. |
-| D, контролируемый retry | `manual__2026-12-16T16:04:00+00:00` | success, **2 попытки** | success | success | success | Первая попытка Prepare дала `controlled_transient_prepare_failure`; Airflow повторил задачу; предыдущий release — C. |
-| Mock, запрет выпуска | `manual__2026-12-16T16:05:00+00:00` | success | success | failed | upstream_failed, 0 попыток | `mock_results_cannot_authorize_release`; release остался D. |
+| A, подтверждённый replay | `manual__2026-12-16T16:11:00+00:00` | success, 1 | success | success | success | Выпущен Registry v1; источник — третий real eval, новых LLM-запросов 0. |
+| B, прежний Improved v1 | `manual__2026-12-16T16:12:00+00:00` | success | success | failed | upstream_failed, 0 попыток | `historical_quality_gate_failed_or_ungraded`; указатель не менялся. |
+| C, тот же replay повторно | `manual__2026-12-16T16:13:00+00:00` | success | success | success | success | Новый каталог и release ID; предыдущий release — A. |
+| D, контролируемый retry | `manual__2026-12-16T16:14:00+00:00` | success, **2 попытки** | success | success | success | Первая попытка Prepare дала `controlled_transient_prepare_failure`; Airflow повторил задачу; предыдущий release — C. |
+| Mock, запрет выпуска | `manual__2026-12-16T16:15:00+00:00` | success | success | failed | upstream_failed, 0 попыток | `mock_results_cannot_authorize_release`; release остался D. |
 
 Каталоги A, C и D различаются. Проверка после повторов: в MLflow по-прежнему
 **6** исторических runs и **1** версия Registry, то есть replay не создаёт
@@ -70,9 +72,10 @@ import errors. Airflow UI на `127.0.0.1:8081/login/` вернул HTTP 200 и 
 
 ## Проверки и сохранность
 
-- `./.conda-env/bin/python -m pytest -v`: **91 passed**, 3 предупреждения
+- `./.conda-env/bin/python -m pytest -v`: **92 passed**, 3 предупреждения
   сторонних библиотек. Airflow не требуется для CI-тестов; структура DAG
-  проверяется статически, а фактические задачи проверены локально.
+  проверяется статически, а фактические задачи проверены локально. Удалённый
+  GitHub Actions для коммитов этапа 7 ещё не запускался: push не разрешён.
 - Основная `data/shop.db`: SHA-256
   `d63278be03ed5465cc5662b791e2dad9181768b375d60dc5cb02a7b3a3df3917`,
   `integrity_check=ok`, foreign-key violations 0. Копии трёх исходных

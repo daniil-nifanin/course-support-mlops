@@ -183,7 +183,7 @@ PIPELINE_ALLOW_REAL=1 ./.conda-env/bin/python -m pipeline.lifecycle evaluate --r
 Фактически проверенный DAG `course_support_lifecycle` запускается вручную:
 
 ```bash
-scripts/airflow_local.sh dags test course_support_lifecycle 2026-12-16T16:01:00+00:00 \
+scripts/airflow_local.sh dags test course_support_lifecycle 2026-12-16T18:00:00+00:00 \
   --conf '{"mode":"replay","eval_id":"real-20261215T193155Z-3fb943"}'
 ```
 

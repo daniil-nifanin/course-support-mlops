@@ -111,7 +111,8 @@ The teacher has not specified what happens to an already issued certificate afte
   Local Airflow uses SQLite, SequentialExecutor, parallelism 1, one worker,
   and loopback-only UI. It loads the DAG without import errors; UI returned
   HTTP 200 and was stopped. No new real LLM request occurred.
-- Five post-commit DAG tests are recorded in `eval/stage7_report.md`: A
+- Five post-commit DAG tests on final code commit `c5e2914` are recorded in
+  `eval/stage7_report.md`: A
   confirmed real replay succeeded through all four tasks; B historical
   Improved v1 failed Validate and did not Publish; C repeated replay
   succeeded with a distinct run ID/artifact directory; D retried Prepare
@@ -120,11 +121,11 @@ The teacher has not specified what happens to an already issued certificate afte
   not new real evaluations. Replay retained six MLflow runs and Registry
   version 1 without duplicates.
 - Active local release after the tests is
-  `manual__2026-12-16T16:04:00+00:00` → `course_support_agent/1` READY →
+  `manual__2026-12-16T16:14:00+00:00` → `course_support_agent/1` READY →
   MLflow `c672cfe271f549ec836c10e3b9c764c6` → measured commit `b61f5ca`.
   Local FastAPI actually read the pointer: `/health`, `/version`, `/ask`
-  returned 200 in mock mode; `/version` exposed the same release. Full suite:
-  **91 passed**. Original shop database SHA-256 unchanged; integrity `ok`,
+  returned 200 in mock mode; `/version` exposed the active release. Full suite:
+  **92 passed**. Original shop database SHA-256 unchanged; integrity `ok`,
   zero foreign-key violations, teacher copies byte-identical.
 - A fresh real evaluation through DAG is implemented with two explicit
   authorization switches but was not run. It requires later 0–2 grading,
