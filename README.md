@@ -43,14 +43,14 @@ curl -s -H 'Content-Type: application/json' -d '{"message":"Здравствуй
 Образ включает только API, SQL-источник, документы, промпты и необходимые
 Python-библиотеки. Для воспроизводимости передайте Git-коммит в метку сборки:
 
-Проверенный локально образ этапа 7:
-`course-support-agent:stage7-c6c59d1`, собран из коммита
-`c6c59d18a56daaad64adbbbea3cc3a30c9444045`. `/version` внутри образа
+Проверенный локально образ этапа 8А:
+`course-support-agent:stage8a-0ae840e`, собран из коммита
+`0ae840e99dcc871b0c0c99ed104e9e183fe27e7d`. `/version` внутри образа
 возвращает этот хеш и активный выпуск из примонтированного указателя. Для
 повторной сборки и запуска в mock-режиме:
 
 ```bash
-docker build --build-arg APP_GIT_COMMIT=c6c59d18a56daaad64adbbbea3cc3a30c9444045 -t course-support-agent:stage7-c6c59d1 .
+docker build --build-arg APP_GIT_COMMIT=0ae840e99dcc871b0c0c99ed104e9e183fe27e7d -t course-support-agent:stage8a-0ae840e .
 # Указатель выпуска содержит метаданные без секретов. Контейнерному UID
 # нужен доступ на чтение; не монтируйте весь каталог проекта.
 cp data/runtime/active_version.json data/runtime/docker-active-version.json
@@ -62,7 +62,7 @@ docker run --name course-agent-smoke --rm \
   --tmpfs /tmp:rw,noexec,nosuid,size=64m \
   --tmpfs /state:rw,noexec,nosuid,size=64m,uid=10001,gid=10001 \
   --mount type=bind,src="$(pwd)/data/runtime/docker-active-version.json",dst=/release/active_version.json,readonly \
-  --env LLM_MODE=mock course-support-agent:stage7-c6c59d1
+  --env LLM_MODE=mock course-support-agent:stage8a-0ae840e
 ```
 
 Во втором терминале выполните три `curl`-команды выше, заменив порт `8000`
@@ -75,7 +75,7 @@ docker run --name course-agent-smoke --rm \
 Контейнер работает как UID/GID 10001, без GPU; root filesystem доступна только
 для чтения, запись разрешена в `/state` и `/tmp`. Исходящий интернет **не
 заблокирован**: он необходим при явном включении real-режима.
-Указатель читается при старте: после нового Publish обновите его безопасную
+Указатель читается при старте: после нового Publish или rollback обновите его безопасную
 копию и перезапустите контейнер. Сам Registry остаётся локальным в MLflow;
 контейнер получает только проверенный при Publish указатель и код агента.
 
@@ -219,9 +219,8 @@ scripts/airflow_local.sh dags test course_support_lifecycle 2026-12-16T18:00:00+
 измеренный Git commit и release ID. `scripts.serve` читает его при **старте**;
 для применения новой версии к уже работающему сервису перезапустите API.
 Явный `AGENT_VERSION` имеет приоритет. `GET /version` показывает выбранную
-версию и `active_release`. Образ этапа 7 читает отдельную read-only копию
-указателя через bind mount; пример запуска выше. Полноценный rollback
-относится к следующему этапу. Текущий локальный release
+версию и `active_release`. Образ этапа 8А читает отдельную read-only копию
+указателя через bind mount; пример запуска выше. Текущий локальный release
 `stage7-real-20261216-once` указывает на `course_support_agent/2`, MLflow run
 `985663c9301445e2bfac9a014dc489fb`, измеренный commit `7d4a4d1`.
 
@@ -236,3 +235,62 @@ scripts/airflow_local.sh dags test course_support_lifecycle 2026-12-16T18:00:00+
 `course_support_lifecycle` → Grid/Graph, выберите run ID из отчёта, затем
 Task Instance → Logs для `prepare`, `validate` и `publish`. Локальная SQLite
 Airflow, логи и eval-артефакты исключены из Git.
+
+## Monitoring, feedback и rollback (этап 8А)
+
+Локальный мониторинг читает существующие JSONL-трассы. По умолчанию он
+показывает только `real`-запросы, чтобы mock-проверки не смешивались с ними:
+
+```bash
+./.conda-env/bin/python -m app.monitoring --mode real \
+  --trace-path data/runtime/traces.jsonl \
+  --feedback-db data/runtime/feedback.db
+```
+
+Для ретроспективного отчёта по сохранённому evaluation укажите его
+`traces.jsonl` и `graded_aggregate.json` через `--trace-path` и
+`--graded-aggregate`. Технические успехи/ошибки трасс отделены от качества
+свободных ответов по оценкам. Если данных меньше 20, сигналы по скользящему
+окну не формируются. При 20 записях сигнал возникает, если техническая
+успешность ниже 80% или ошибки выше 10%; подтверждённый критический инцидент
+вызывает сигнал сразу. Ноль зарегистрированных инцидентов не доказывает
+полную безопасность.
+
+`POST /feedback` принимает `request_id` и `session_id` из ответа `/ask`,
+целую `rating` от 0 до 2 и необязательную категорию `correctness`, `clarity`,
+`safety` или `other`. Например, подставьте реальные ID своего запроса:
+
+```bash
+curl -X POST http://127.0.0.1:8000/feedback \
+  -H 'Content-Type: application/json' \
+  -d '{"request_id":"<request-id>","session_id":"<session-id>","rating":1,"category":"clarity"}'
+./.conda-env/bin/python -m app.feedback pending
+./.conda-env/bin/python -m app.feedback review --request-id '<request-id>' --score 1
+```
+
+Оператор вручную сопоставляет ID с защищённой историей сессии и фактами,
+затем фиксирует оценку 0–2 и, при необходимости, код критического нарушения
+через `--critical-code`. Feedback хранит только ID, оценки, категорию,
+версию и дату; текст ответа, email и секреты в новую БД не копируются.
+Промпты автоматически не меняются. API поддерживает оценку только запроса,
+для которого сохранилась трасса той же сессии.
+
+Откат использует существующий `data/runtime/active_version.json` и проверяет
+MLflow Registry. Выберите новый уникальный ID для каждой демонстрации:
+
+```bash
+./.conda-env/bin/python -m pipeline.rollback baseline --rollback-id rollback-demo-unique1
+# Перезапустите FastAPI; проверьте GET /version и POST /ask в mock-режиме.
+./.conda-env/bin/python -m pipeline.rollback restore --rollback-id rollback-demo-unique1
+# Снова перезапустите API и повторите smoke-test.
+```
+
+Baseline берётся из измеренного run того же evaluation, что и Improved;
+Registry v2 в `/version` при Baseline обозначен `registry_role=source_archive`.
+После restore прежний указатель Improved v2 восстанавливается байтово, а
+записи отката остаются в игнорируемом `data/runtime/rollback/`. При сбое
+smoke-test механизм возвращает предыдущий указатель. Это переключение
+конфигурации нашего агента, а не откат весов внешней LLM. Docker-контейнер
+также нужно перезапустить с обновлённой read-only копией указателя.
+Фактические проверки и список скриншотов приведены в
+[отчёте этапа 8А](eval/stage8a_report.md).

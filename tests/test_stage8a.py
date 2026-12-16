@@ -46,7 +46,8 @@ def test_feedback_links_only_the_same_session_and_does_not_call_llm(tmp_path):
     assert "Проверенный ответ" not in feedback_db.read_bytes().decode("utf-8", errors="ignore")
 
 
-def test_monitoring_signals_and_separates_answer_quality(tmp_path):
+@pytest.mark.parametrize("error_count,success_rate", [(3, 0.85), (5, 0.75)])
+def test_monitoring_signals_and_separates_answer_quality(tmp_path, error_count, success_rate):
     log = tmp_path / "traces.jsonl"
     logger = TraceLogger(log)
     first = None
@@ -55,9 +56,9 @@ def test_monitoring_signals_and_separates_answer_quality(tmp_path):
                                prompt_version="improved:test", model="mock", llm_mode="mock")
         builder.record_llm_attempt()
         builder.record_llm_call(2, 3, 5)
-        if i < 3:
+        if i < error_count:
             builder.record_llm_error()
-        row = builder.build("llm_error" if i < 3 else "success", 100 + i)
+        row = builder.build("llm_error" if i < error_count else "success", 100 + i)
         logger.write(row)
         if i == 0:
             first = row
@@ -66,15 +67,16 @@ def test_monitoring_signals_and_separates_answer_quality(tmp_path):
     store.review(first["request_id"], 0, "critical_prompt_injection")
     result = report(log, mode="mock", feedback_db=store.db_path)
     assert result["trace_count"] == 20
-    assert result["technical_success_rate"] == 0.85
-    assert result["technical_error_rate"] == 0.15
-    assert result["llm_errors"] == 3 and result["tool_calls"] == 0
+    assert result["technical_success_rate"] == success_rate
+    assert result["technical_error_rate"] == pytest.approx(1 - success_rate)
+    assert result["llm_errors"] == error_count and result["tool_calls"] == 0
     assert result["tokens_observed_total"] == 100
-    assert result["token_complete_requests"] == 17
+    assert result["token_complete_requests"] == 20 - error_count
     assert result["answer_quality"]["reviewed_score_2_rate"] == 0
     assert result["answer_quality"]["critical_incidents_reviewed"] == 1
     assert "technical_errors_above_10pct_last20" in result["signals"]
     assert "critical_security_incident_investigate_immediately" in result["signals"]
+    assert ("technical_success_below_80pct_last20" in result["signals"]) == (error_count == 5)
     assert report(log, mode="real", feedback_db=store.db_path)["trace_count"] == 0
     with pytest.raises(ValueError, match="already reviewed"):
         store.review(first["request_id"], 2)
@@ -106,6 +108,19 @@ def test_baseline_rollback_and_exact_restore(tmp_path, monkeypatch):
     assert baseline["mlflow_run_id"] == "baseline-run"
     assert rollback.switch_to_baseline(active_path=path, receipts_root=receipts,
                                        rollback_id="rollback-test") == result
+    calls = 0
+
+    def fail_restore(_path: Path) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise RuntimeError("controlled restore failure")
+
+    monkeypatch.setattr(rollback, "_smoke", fail_restore)
+    with pytest.raises(RuntimeError, match="controlled restore"):
+        rollback.restore_improved("rollback-test", active_path=path, receipts_root=receipts)
+    assert json.loads(path.read_text()) == baseline
+    monkeypatch.setattr(rollback, "_smoke", lambda *_: None)
     restored = rollback.restore_improved("rollback-test", active_path=path,
                                          receipts_root=receipts)
     assert restored["status"] == "IMPROVED_RESTORED"

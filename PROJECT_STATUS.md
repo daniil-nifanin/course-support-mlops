@@ -1,6 +1,6 @@
 # Project status — 2026-12-16
 
-Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Stage 7 is locally complete: one fresh real evaluation was explicitly authorized and completed through Airflow Scheduler, graded with AI assistance and owner approval, validated and published. No further external LLM requests or GitHub push without separate approval. Stage 8 has not started.
+Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Stages 1–7 are complete. Stage 8A adds monitoring, feedback and rollback; final REPORT.md and project_passport.md belong to later stage 8B. No further external LLM requests or GitHub push without separate approval.
 
 ## Verified baseline
 
@@ -193,3 +193,48 @@ The teacher has not specified what happens to an already issued certificate afte
   completed successfully for that commit; all job steps passed and pytest
   logged **93 passed**. Independent human grading, live-service restart after
   future release, and managed rollback remain limitations.
+
+## Stage 8A: monitoring, feedback and rollback
+
+- `app/monitoring.py` produces a read-only JSON report from existing traces:
+  technical success/error rates, latency, tool and LLM errors, observed
+  tokens with completeness, reviewed critical incidents and separate
+  answer-quality evidence. Signals for >10% errors and <80% technical
+  success over the last 20 traces, plus any reviewed critical incident,
+  were triggered on controlled mock data. No registered incident is not
+  proof of perfect safety. Historical real traces: 138 turns, 0 technical
+  errors, 138 tool calls, 554112 observed tokens; graded quality remains
+  Baseline 75% and Improved 95% combined.
+- `POST /feedback` links a 0–2 rating and fixed category to an existing
+  `request_id` in the same session. `app.feedback` stores no answer text,
+  full email or payment data; operator CLI lists pending items and records
+  manual review/critical code. A live local mock API request and feedback
+  returned 200; pending → reviewed → monitoring report worked. Mock results
+  are infrastructure checks, not model-quality evidence.
+- `pipeline.rollback` verifies Registry provenance and measured behavior,
+  saves the prior pointer, then switches Baseline using its measured run
+  `066bb923ae49466f8cab0b5ebe9a0255`. FastAPI restarted and returned 200
+  for `/health`, `/version`, `/ask` with Baseline. The same rollback receipt
+  restored exact Improved v2 release `stage7-real-20261216-once` / Registry
+  v2 / run `985663c9301445e2bfac9a014dc489fb`; a second API restart and
+  smoke returned 200. Test failures before/after pointer activation restore
+  the previous pointer. This changes our agent configuration, not external
+  LLM weights. The active pointer is again Improved v2.
+- The stage-8A Docker image `course-support-agent:stage8a-0ae840e` was built
+  from code commit `0ae840e99dcc871b0c0c99ed104e9e183fe27e7d` and
+  smoke-tested in mock mode: `/health`, `/version`, `/ask`, `/feedback` all
+  HTTP 200, Registry v2 shown. UID 10001, read-only root, dropped
+  capabilities, no-new-privileges, 1 GiB/128 PID limits, read-only pointer,
+  loopback-only port, absent `.env`/LLM key checked. Test container stopped.
+- Latest real evaluation totals: Baseline 235415 tokens / 7126.52 ms mean,
+  Improved 318697 / 8368.91 ms. No verified API tariff, so monetary cost
+  remains unknown. Brief mock-server `ps` samples: 0.1% CPU for both;
+  Baseline RSS 25264 KiB, Improved RSS 11600 KiB (point samples only).
+- Stage-8A technical evidence and screenshot list: `eval/stage8a_report.md`.
+  Full local suite: **98 passed**, 3 upstream warnings, with no real LLM.
+  Main shop SHA-256 remains
+  `d63278be03ed5465cc5662b791e2dad9181768b375d60dc5cb02a7b3a3df3917`,
+  integrity `ok`, no foreign-key violations, teacher copies byte-identical.
+  Three historical eval manifests remain, MLflow has 8 runs and Registry
+  versions 1/2 READY, Airflow has 17 DAG runs with final real run success.
+  GitHub Actions has not run for stage-8A commits before an approved push.
