@@ -54,6 +54,14 @@ def _hash(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _infrastructure_commit() -> str:
+    """Commit that last changed this integration, independent of later docs."""
+    return subprocess.check_output(
+        ["git", "log", "-1", "--format=%H", "--", "app/mlflow_tracking.py"],
+        cwd=PROJECT_ROOT, text=True,
+    ).strip()
+
+
 def _read_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -348,7 +356,7 @@ def register_candidate(store: Path = DEFAULT_STORE, history_path: Path = HISTORY
         "rag_index_version": manifest["rag"]["index_version"],
         "eval_dataset_sha256": manifest["eval_dataset_sha256"],
         "source_sql_sha256": manifest["source_sha256"]["shop.sql"],
-        "stage6_source_base_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=PROJECT_ROOT, text=True).strip(),
+        "stage6_infrastructure_commit": _infrastructure_commit(),
     }
     existing = client.search_model_versions(f"name = '{MODEL_NAME}'")
     matching = [version for version in existing if version.tags.get("source_eval_id") == FINAL_EVAL_ID]
@@ -382,7 +390,7 @@ def register_candidate(store: Path = DEFAULT_STORE, history_path: Path = HISTORY
                           "source_sha256": manifest["source_sha256"],
                           "dependency_versions": manifest["dependency_versions"],
                           "source_archive_sha256": _hash(archive_bytes),
-                          "stage6_source_base_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=PROJECT_ROOT, text=True).strip()},
+                          "stage6_infrastructure_commit": _infrastructure_commit()},
             )
         version = mlflow.register_model(info.model_uri, MODEL_NAME, tags=provenance_tags)
     return version
@@ -411,6 +419,12 @@ def verify_registry(store: Path = DEFAULT_STORE, history_path: Path = HISTORY_PA
         or version.tags.get("rag_index_version") != manifest["rag"]["index_version"]):
         raise ValueError("Registry component provenance mismatch")
     model = mlflow.pyfunc.load_model(f"models:/{MODEL_NAME}/{version.version}")
+    archive_bytes = subprocess.check_output(
+        ["git", "archive", "--format=tar", FINAL_COMMIT, "app", "prompts", "docs", "data/shop.sql", "scripts/init_db.py"],
+        cwd=PROJECT_ROOT,
+    )
+    if model.metadata.metadata.get("source_archive_sha256") != _hash(archive_bytes):
+        raise ValueError("Registered source archive mismatch")
     prediction = model.predict([{"message": "Здравствуйте"}])
     if len(prediction) != 1 or prediction[0]["agent_version"] != "improved" or prediction[0]["mode"] != "mock":
         raise ValueError("Registered model mock verification failed")

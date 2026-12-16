@@ -89,6 +89,7 @@ def test_registry_links_measured_run_and_loads_offline(imported_store):
     assert version.name == MODEL_NAME
     assert version.run_id == ids[f"{FINAL_EVAL_ID}:improved_after_email_filter"]
     assert version.tags["measured_commit"] == FINAL_COMMIT
+    assert len(version.tags["stage6_infrastructure_commit"]) == 40
     assert register_candidate(store).version == version.version
     result = verify_registry(store)
     assert result["model_status"] == "READY"
