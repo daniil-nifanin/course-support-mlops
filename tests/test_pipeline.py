@@ -40,6 +40,7 @@ def test_prepare_manifest_and_replay_provenance(pipeline_state):
     assert prepared["manifest"]["rag"]["index_version"]
     assert prepared["manifest"]["eval_dataset_sha256"]
     assert prepared["manifest"]["prompt_sha256"]["improved"]
+    assert prepared["manifest"]["provider"] == lifecycle._source_entry(FINAL_EVAL_ID)["manifest"]["provider"]
     assert prepared["manifest"]["python_version"].startswith("3.12.")
     assert evaluated["new_llm_requests"] == 0
     assert evaluated["source_git_commit"] == FINAL_COMMIT
@@ -148,6 +149,27 @@ def test_mock_cannot_release_and_real_requires_explicit_opt_in(pipeline_state):
     lifecycle.prepare("case-real-opt-in", "real", runs_root=runs, source_db=shop)
     with pytest.raises(ValueError, match="requires"):
         lifecycle.evaluate("case-real-opt-in", runs_root=runs)
+
+
+def test_real_validate_rechecks_only_after_grading(tmp_path, monkeypatch):
+    runs = tmp_path / "runs"
+    work = lifecycle._run_dir("later-reviewed", runs)
+    evaluation = tmp_path / "evaluation"
+    evaluation.mkdir()
+    lifecycle._write(work / "prepare.json", {"manifest": {}})
+    lifecycle._write(work / "evaluate.json", {"mode": "real", "evaluation_dir": str(evaluation)})
+    lifecycle._write(evaluation / "manifest.json", {"git_commit": "unused"})
+    monkeypatch.setattr(lifecycle, "_check_origin", lambda *_: None)
+    with pytest.raises(lifecycle.GateBlocked, match="real_evaluation_requires_completed_manual_grading"):
+        lifecycle.validate("later-reviewed", runs_root=runs)
+    assert lifecycle._read(work / "validate.json")["reason"] == "real_evaluation_requires_completed_manual_grading"
+    (evaluation / "graded_results.jsonl").write_text("", encoding="utf-8")
+    lifecycle._write(evaluation / "graded_aggregate.json", {"quality_gate": "FAIL"})
+    with pytest.raises(lifecycle.GateBlocked, match="quality_gate_failed"):
+        lifecycle.validate("later-reviewed", runs_root=runs)
+    assert lifecycle._read(work / "validate.json")["reason"] == "quality_gate_failed"
+    with pytest.raises(lifecycle.GateBlocked, match="quality_gate_failed"):
+        lifecycle.validate("later-reviewed", runs_root=runs)
 
 
 def test_retry_marker_and_dag_dependencies_are_explicit(pipeline_state):

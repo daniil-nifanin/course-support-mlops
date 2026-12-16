@@ -100,7 +100,9 @@ def prepare(run_id: str, mode: str, eval_id: str | None = None, *,
     rag = DocumentRAG()
     manifest = make_manifest(CASES_PATH, mode, 3, rag)
     manifest["source_db_sha256"] = _sha(Path(source_db))
-    manifest["provider"] = os.getenv("LLM_PROVIDER", "teacher_api")
+    # Replay describes the measured provider, not the operator's current env.
+    manifest["provider"] = (_source_entry(eval_id)["manifest"].get("provider") if mode == "replay"
+                            else os.getenv("LLM_PROVIDER", "teacher_api"))
     result = {"run_id": run_id, "mode": mode, "eval_id": eval_id,
               "created_at": datetime.now(timezone.utc).isoformat(),
               "run_dir": str(work), "manifest": manifest}
@@ -185,7 +187,7 @@ def _same_measured_behavior(measured_commit: str) -> None:
 
 def _check_origin(prepared: dict, measured: dict) -> None:
     current = prepared["manifest"]
-    for key in ("eval_dataset_sha256", "source_sha256", "prompt_sha256", "rag", "model_id", "generation"):
+    for key in ("eval_dataset_sha256", "source_sha256", "prompt_sha256", "rag", "provider", "model_id", "generation"):
         if current.get(key) != measured.get(key):
             raise GateBlocked(f"Measured provenance mismatch: {key}")
     _same_measured_behavior(measured["git_commit"])
@@ -202,9 +204,19 @@ def validate(run_id: str, *, runs_root: Path = DEFAULT_RUNS,
     path = work / "validate.json"
     if path.exists():
         saved = _read(path)
-        if saved["status"] != "PASS":
+        # A real Airflow run reaches Validate before an operator can grade its
+        # answers. Permit one fresh check after grading; all other failures
+        # remain sticky, and the gate itself is evaluated again below.
+        review_completed = (
+            evaluated["mode"] == "real"
+            and saved.get("reason") == "real_evaluation_requires_completed_manual_grading"
+            and (Path(evaluated["evaluation_dir"]) / "graded_results.jsonl").is_file()
+            and (Path(evaluated["evaluation_dir"]) / "graded_aggregate.json").is_file()
+        )
+        if saved["status"] != "PASS" and not review_completed:
             raise GateBlocked(saved["reason"])
-        return saved
+        if saved["status"] == "PASS":
+            return saved
     try:
         if evaluated["mode"] == "mock":
             raise GateBlocked("mock_results_cannot_authorize_release")
