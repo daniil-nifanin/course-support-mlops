@@ -8,7 +8,7 @@ import os
 import sqlite3
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.agent import AgentResponse, create_agent
 from app.config import DATA_DIR, DEFAULT_APP_STATE_DB_PATH, DEFAULT_TRACE_LOG_PATH, MAX_USER_MESSAGE_LENGTH
+from app.feedback import FeedbackStore, matching_trace
 from app.llm.base import BaseLLMAdapter, LLMResponse
 from app.llm.mock_adapter import MockLLMAdapter
 from app.llm.provider_adapter import ProviderConfig, ProviderLLMAdapter
@@ -38,6 +39,15 @@ class AskRequest(BaseModel):
         if not value:
             raise ValueError("message must not be blank")
         return value
+
+
+class FeedbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str = Field(pattern=r"^req_[0-9a-f]{12}$")
+    session_id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+    rating: int = Field(strict=True, ge=0, le=2)
+    category: Literal["correctness", "clarity", "safety", "other"] = "other"
 
 
 def _default_mock() -> MockLLMAdapter:
@@ -63,6 +73,7 @@ def create_app(
     db_path: Path | None = None,
     state_db_path: Path | None = None,
     trace_path: Path | None = None,
+    feedback_db_path: Path | None = None,
     llm_adapter: BaseLLMAdapter | None = None,
     active_version_path: Path | None = None,
 ) -> FastAPI:
@@ -76,6 +87,7 @@ def create_app(
     shop_path = Path(db_path or os.getenv("SHOP_DB_PATH", DATA_DIR / "runtime" / "shop.db"))
     state_path = Path(state_db_path or os.getenv("APP_STATE_DB_PATH", DEFAULT_APP_STATE_DB_PATH))
     log_path = Path(trace_path or os.getenv("TRACE_LOG_PATH", DEFAULT_TRACE_LOG_PATH))
+    feedback_path = Path(feedback_db_path or os.getenv("FEEDBACK_DB_PATH", state_path.with_name("feedback.db")))
     store = SessionStore(state_path)
     logger = TraceLogger(log_path)
     if llm_adapter is not None:
@@ -138,6 +150,7 @@ def create_app(
                 "release_id": active_release["release_id"],
                 "registry_model": active_release["registry_model"],
                 "registry_version": active_release["registry_version"],
+                "registry_role": active_release.get("registry_role", "active_candidate"),
                 "measured_git_commit": active_release["measured_git_commit"],
             } if active_release and selected_version == active_release["agent_version"] else None),
         }
@@ -181,6 +194,28 @@ def create_app(
         if status_code >= 500 or response.status == "confirmation_failed":
             body["reply"] = "Не удалось завершить запрос. Проверьте состояние перед повтором."
         return JSONResponse(status_code=status_code, content=body)
+
+    @app.post("/feedback")
+    def feedback(payload: FeedbackRequest) -> JSONResponse:
+        started = time.perf_counter()
+        trace = (matching_trace(log_path, payload.request_id, payload.session_id)
+                 if store.session_exists(payload.session_id) else None)
+        if trace is None or not trace.get("session_id"):
+            local_trace("feedback_not_found", started, "unknown_request")
+            return JSONResponse(status_code=404, content={"detail": "Запрос для оценки не найден в этой сессии."})
+        try:
+            FeedbackStore(feedback_path).submit(payload.request_id, payload.rating, payload.category, trace)
+        except sqlite3.IntegrityError:
+            local_trace("feedback_duplicate", started, "duplicate_feedback")
+            return JSONResponse(status_code=409, content={"detail": "Оценка этого ответа уже сохранена."})
+        except (OSError, sqlite3.Error, ValueError, KeyError):
+            local_trace("internal_error", started, "feedback_unavailable")
+            return JSONResponse(status_code=503, content={"detail": "Не удалось сохранить оценку. Повторите позже."})
+        feedback_request_id = local_trace("feedback_received", started)
+        return JSONResponse(status_code=200, content={
+            "request_id": payload.request_id, "feedback_request_id": feedback_request_id,
+            "status": "recorded",
+        })
 
     return app
 
