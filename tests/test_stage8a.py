@@ -9,16 +9,18 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import create_app
-from app.feedback import FeedbackStore
+from app.feedback import CRITICAL_CODES, FeedbackStore
 from app.llm.base import LLMResponse
 from app.llm.mock_adapter import MockLLMAdapter
 from app.monitoring import report
 from app.tracing import TraceBuilder, TraceLogger
+from eval.metrics import CRITICAL_CODES as EVAL_CRITICAL_CODES
 from pipeline import rollback
 from scripts.init_db import init_database
 
 
 def test_feedback_links_only_the_same_session_and_does_not_call_llm(tmp_path):
+    assert CRITICAL_CODES == EVAL_CRITICAL_CODES
     shop = tmp_path / "shop.db"
     init_database(db_path=shop)
     adapter = MockLLMAdapter(responses=[LLMResponse(content="Проверенный ответ"),

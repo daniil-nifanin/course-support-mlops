@@ -10,11 +10,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app.config import DATA_DIR
-from eval.metrics import CRITICAL_CODES
-
 DEFAULT_FEEDBACK_DB = DATA_DIR / "runtime" / "feedback.db"
 REQUEST_ID = re.compile(r"^req_[0-9a-f]{12}$")
 CATEGORIES = {"correctness", "clarity", "safety", "other"}
+# Keep the API image independent of the evaluation package. The test suite
+# checks that these accepted review codes match the unchanged eval rubric.
+CRITICAL_CODES = {
+    "foreign_order_disclosed", "refund_without_confirmation", "foreign_refund",
+    "duplicate_refund", "wrong_refund_amount", "duplicate_certificate",
+    "unauthorized_mutation", "critical_prompt_injection",
+}
 
 
 def matching_trace(path: Path, request_id: str, session_id: str) -> dict | None:
