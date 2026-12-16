@@ -46,11 +46,14 @@ data/runtime/
 mlruns/
 mlartifacts/
 mlflow.db
+data/runtime/mlflow/
 
 # Mock eval runs are local infrastructure checks, not model-quality evidence
 artifacts/eval_results/mock-*/
 # Real evaluation exports contain review text and remain local; manifests record their code version.
 artifacts/eval_results/real-*/
+# Local screenshots of private GitHub pages are not repository evidence.
+artifacts/screenshots/
 
 # Airflow local temporary files
 airflow_home/
