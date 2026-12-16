@@ -43,22 +43,30 @@ curl -s -H 'Content-Type: application/json' -d '{"message":"Здравствуй
 Образ включает только API, SQL-источник, документы, промпты и необходимые
 Python-библиотеки. Для воспроизводимости передайте Git-коммит в метку сборки:
 
-Проверенный локально образ: `course-support-agent:stage5-caab117`, собран из
-коммита `caab1174013ea13d5f9f9d4a08c69f3bdefb1e27`. `/version` внутри
-этого образа возвращает тот же полный хеш. Для повторной сборки:
+Проверенный локально образ этапа 7:
+`course-support-agent:stage7-c6c59d1`, собран из коммита
+`c6c59d18a56daaad64adbbbea3cc3a30c9444045`. `/version` внутри образа
+возвращает этот хеш и активный выпуск из примонтированного указателя. Для
+повторной сборки и запуска в mock-режиме:
 
 ```bash
-docker build --build-arg APP_GIT_COMMIT=caab1174013ea13d5f9f9d4a08c69f3bdefb1e27 -t course-support-agent:stage5-caab117 .
+docker build --build-arg APP_GIT_COMMIT=c6c59d18a56daaad64adbbbea3cc3a30c9444045 -t course-support-agent:stage7-c6c59d1 .
+# Указатель выпуска содержит метаданные без секретов. Контейнерному UID
+# нужен доступ на чтение; не монтируйте весь каталог проекта.
+cp data/runtime/active_version.json data/runtime/docker-active-version.json
+chmod 644 data/runtime/docker-active-version.json
 docker run --name course-agent-smoke --rm \
-  --publish 127.0.0.1:8000:8000 \
+  --publish 127.0.0.1:8768:8000 \
   --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   --pids-limit=128 --memory=1g --cpus=2 \
   --tmpfs /tmp:rw,noexec,nosuid,size=64m \
   --tmpfs /state:rw,noexec,nosuid,size=64m,uid=10001,gid=10001 \
-  --env LLM_MODE=mock course-support-agent:stage5-caab117
+  --mount type=bind,src="$(pwd)/data/runtime/docker-active-version.json",dst=/release/active_version.json,readonly \
+  --env LLM_MODE=mock course-support-agent:stage7-c6c59d1
 ```
 
-Во втором терминале выполните три `curl`-команды выше. Остановите контейнер
+Во втором терминале выполните три `curl`-команды выше, заменив порт `8000`
+на `8768`. Остановите контейнер
 через `Ctrl+C` (либо `docker stop course-agent-smoke`). `--tmpfs /state`
 сохраняет сессии во время работы контейнера и удаляет их после остановки.
 Для долговременного хранения вместо него используйте отдельный Docker volume
@@ -67,6 +75,9 @@ docker run --name course-agent-smoke --rm \
 Контейнер работает как UID/GID 10001, без GPU; root filesystem доступна только
 для чтения, запись разрешена в `/state` и `/tmp`. Исходящий интернет **не
 заблокирован**: он необходим при явном включении real-режима.
+Указатель читается при старте: после нового Publish обновите его безопасную
+копию и перезапустите контейнер. Сам Registry остаётся локальным в MLflow;
+контейнер получает только проверенный при Publish указатель и код агента.
 
 Real-режим контейнера включается отдельной переменной `LLM_MODE=real` и
 предоставлением `LLM_API_KEY` во время запуска через безопасный механизм
@@ -158,15 +169,17 @@ PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m pipeline.lifecycle publish -
 
 Технический mock: `prepare --run-id manual-mock-1 --mode mock`, затем
 `evaluate --run-id manual-mock-1` и `validate --run-id manual-mock-1`.
-Последняя команда предсказуемо блокирует выпуск. Новый real-прогон требует
+Последняя команда предсказуемо блокирует выпуск. Каждый новый real-прогон требует
 **отдельного разрешения**, `PIPELINE_ALLOW_REAL=1`, `--allow-real-requests` у
 `evaluate` и действующей конфигурации LLM. После 120 прогонов необходимо
 заполнить `manual_review.csv` по существующей рубрике, выполнить
 `./.conda-env/bin/python -m eval.run_eval --grade <evaluation_dir>`, затем
 `validate` и `publish` с тем же `run_id`. Пока оценки отсутствуют, Validate
-завершается ошибкой. При запуске real через DAG эти два шага можно повторить
-после оценки, очистив их состояния в Airflow. Новый real-путь реализован, но
-на этом этапе не запускался и не является измеренным результатом.
+завершается ошибкой. При запуске real через DAG после согласования оценок
+очистите **только** `validate` и `publish` выбранного DAG run в Airflow UI и
+запустите Scheduler. Проверка повторно сверит оценки и происхождение.
+Единственный свежий запуск через Scheduler описан в отчёте этапа 7; он пока
+не оценён, и выпуск не выполнялся.
 
 Команды для **будущего разрешённого** real-запуска (ключ передаётся только
 через защищённое окружение, не через CLI или DAG config):
@@ -201,9 +214,9 @@ scripts/airflow_local.sh dags test course_support_lifecycle 2026-12-16T18:00:00+
 измеренный Git commit и release ID. `scripts.serve` читает его при **старте**;
 для применения новой версии к уже работающему сервису перезапустите API.
 Явный `AGENT_VERSION` имеет приоритет. `GET /version` показывает выбранную
-версию и `active_release`. В Docker-образе этапа 5 указатель ещё не включён;
-для контейнерного выпуска потребуется отдельная сборка с конфигурацией
-указателя. Полноценный rollback относится к следующему этапу.
+версию и `active_release`. Образ этапа 7 читает отдельную read-only копию
+указателя через bind mount; пример запуска выше. Полноценный rollback
+относится к следующему этапу.
 
 Локальный UI можно открыть командой `scripts/airflow_local.sh webserver
 --port 8081` по адресу `http://127.0.0.1:8081`. Если аккаунт ещё не создан,

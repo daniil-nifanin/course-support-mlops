@@ -1,6 +1,6 @@
 # Project status — 2026-12-16
 
-Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current scope: stage 6 MLflow/Registry completed locally; stage 7 awaits user authorization. No further external LLM requests or GitHub push without user approval.
+Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current scope: stage 7 closeout. One fresh real evaluation was explicitly authorized and completed through Airflow Scheduler; grading awaits user agreement before Validate/Publish. No further external LLM requests or GitHub push without separate approval.
 
 ## Verified baseline
 
@@ -127,12 +127,52 @@ The teacher has not specified what happens to an already issued certificate afte
   returned 200 in mock mode; `/version` exposed the active release. Full suite:
   **92 passed**. Original shop database SHA-256 unchanged; integrity `ok`,
   zero foreign-key violations, teacher copies byte-identical.
-- A fresh real evaluation through DAG is implemented with two explicit
-  authorization switches but was not run. It requires later 0–2 grading,
-  completed Quality Gate, and a separate Registry version tied to its own
-  measured commit; no mock or ungraded result can publish. This untested real
-  path is a validation limitation, not evidence of fresh model quality.
-  AI-assisted historical reviews still await independent human confirmation.
-  The active pointer takes effect at API startup; the stage-5 Docker image
-  predates this mechanism and was not rebuilt. Managed rollback/monitoring
-  remain for stage 8. No GitHub push has been authorized for stage 7.
+- A fresh real evaluation through Scheduler was separately authorized and
+  completed once; details and measured values are below. It still requires
+  0–2 review and Quality Gate before a new Registry version or release. No
+  mock or ungraded result can publish. AI-assisted historical reviews still
+  await independent human confirmation. Managed rollback/monitoring remain
+  for stage 8. No GitHub push has been authorized for stage 7.
+
+## Stage 7: fresh Scheduler evaluation, pending grading
+
+- DAG run `stage7-real-20261216-once` used `mode=real` and the teacher's
+  `qwen3.6-27b`; the single `evaluate` task completed 120 runs. Manifest
+  measured commit `7d4a4d1217b0c66f1c01ed0bf40e7b02185b0755`.
+  `prepare=success` (2 attempts after an Airflow PATH fix that preceded all
+  LLM requests), `evaluate=success`, `validate=failed` due missing grades,
+  `publish=upstream_failed` (0 attempts). Scheduler was stopped afterward.
+- Raw real artifacts remain ignored in
+  `data/runtime/pipeline/run-bac49f2f87f19a61fef1/evaluation/`. Baseline:
+  48/60 automatic passes, 7126.52 ms mean, 235415 tokens; Improved: 60/60,
+  8368.91 ms, 318697 tokens. Each has 60 review scores pending, 0 registered
+  errors and critical violations. Combined rates are unknown; gate is FAIL
+  until reviewed. New MLflow runs: Baseline
+  `066bb923ae49466f8cab0b5ebe9a0255`, Improved
+  `985663c9301445e2bfac9a014dc489fb`. Active release remains Registry v1
+  / run `c672cfe271f549ec836c10e3b9c764c6` / measured commit `b61f5ca`.
+- `evaluation/review_proposal_ai.csv` has 120 AI-proposed scores in a separate
+  ignored file; canonical `manual_review.csv` is blank. Proposed scores are
+  not independent human grading and have not been applied. User agreement
+  is required before `--grade`, retrying Validate or Publish. A narrow
+  pipeline fix permits Validate to retry only after graded files appear;
+  historical or genuine gate failures remain blocked. Provider provenance
+  is now checked for real and taken from the source manifest for replay.
+- Docker image `course-support-agent:stage7-c6c59d1` (Dockerfile commit
+  `c6c59d18a56daaad64adbbbea3cc3a30c9444045`) was built and smoke-tested
+  with the existing active pointer as a read-only file. `/health`, `/version`,
+  `/ask`, and session continuation returned 200 in mock mode. UID 10001,
+  read-only root, no capabilities, no-new-privileges, resource limits, tmpfs
+  state, loopback-only published port, and absent key/.env were checked.
+  Test container stopped. Outbound network is not blocked.
+- Full suite: **93 passed**, 3 upstream warnings. Source shop SHA-256
+  `d63278be03ed5465cc5662b791e2dad9181768b375d60dc5cb02a7b3a3df3917`,
+  read-only `integrity_check=ok`, no foreign-key violations; original
+  teacher files still match their copies. Nineteen ignored screenshots were
+  checked: no visible secrets/customer data; some show local username/path.
+  Airflow's misleading mean duration comes from negative synthetic `dags test`
+  durations; no UI change was made. Details: `eval/stage7_report.md`.
+- Pending: user reviews scores; only then grade, Validate and possibly Publish
+  the new candidate. Re-run Docker smoke for the new pointer after Publish.
+  Stage 7 commits remain local until separate push approval; GitHub Actions
+  has not run on them.
