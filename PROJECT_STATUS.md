@@ -1,6 +1,6 @@
 # Project status — 2026-12-16
 
-Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current scope: complete stage 5 and verify GitHub Actions. No further external LLM requests without user approval. Stage 6 has not started.
+Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current scope: stage 6 MLflow/Registry completed locally; stage 7 awaits user authorization. No further external LLM requests or GitHub push without user approval.
 
 ## Verified baseline
 
@@ -43,9 +43,9 @@ The teacher has not specified what happens to an already issued certificate afte
 - When an action is prepared, the server now puts the exact one-time confirmation and cancellation commands in the reply, even if the LLM uses a placeholder, falsely claims completion, or fails after preparation.
 - Verification: the final local suite has `58 passed`. Original 32 tests remain; two test fixtures now explicitly set the user email required by the corrected access rule.
 
-## Planned after stage 5
+## Planned after stage 6
 
-- MLflow/Registry, pipeline/Airflow, monitoring/rollback, final documentation and reproducibility checks remain. Start only after separate user authorization.
+- Pipeline/Airflow, monitoring/rollback, final documentation and reproducibility checks remain. Start only after separate user authorization.
 
 ## Stage 4 infrastructure completed
 
@@ -89,4 +89,13 @@ The teacher has not specified what happens to an already issued certificate afte
 - `.github/workflows/ci.yml` uses fixed direct API/test dependencies, rebuilds `data/shop.db` from SQL inside CI, imports modules and runs all tests with `LLM_MODE=mock` and dotenv disabled. The specified `origin` is `https://github.com/daniil-nifanin/course-support-agent.git`; the authenticated GitHub API confirmed that the repository is private with default branch `main`.
 - Before first push, all 12 local commits (61 historical paths, 101 distinct blob/path pairs) were checked for forbidden paths, common credential formats, non-synthetic email domains, SQLite headers, raw logs/evaluation exports and large files. No flags were found. This is a pattern-based audit, not a proof against every possible undisclosed secret. `.env` was not opened. The exact branch `main` was pushed after user approval.
 - [GitHub Actions run 49650207119](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49650207119) for commit `ad69169bf51d10889c8a01b74720b72c3ac69452` completed successfully. All workflow steps passed; its pytest log reports **77 passed**. No API key or real LLM was used.
-- Stage 5 completion criteria from `PROJECT_SPEC.md` are met: documented launch, three routes, structured logs, built and smoke-tested container, and successful GitHub Actions CI. Stage 6 (MLflow/Registry) is not started. The AI-assisted review scores from stage 4 remain pending user confirmation, and real external LLM availability was not probed in stage 5.
+- Stage 5 completion criteria from `PROJECT_SPEC.md` are met: documented launch, three routes, structured logs, built and smoke-tested container, and successful GitHub Actions CI. The AI-assisted review scores from stage 4 remain pending user confirmation, and real external LLM availability was not probed in stage 5.
+
+## Stage 6: MLflow and Model Registry locally verified
+
+- Local MLflow 3.18.1 uses persistent `data/runtime/mlflow/mlflow.db` and separate artifact storage, both ignored by Git. The single `course_support_agent` experiment (ID `1`) contains six real historical runs. Exact IDs, metrics and sources are in `eval/stage6_report.md`. The first Improved v1 failed; Improved v2 and the post-email-filter candidate passed the recorded gate. AI-assisted answer grades remain pending independent human confirmation.
+- `eval/mlflow_history.json` is a 360-row allowlisted export from the three unchanged local evaluations. Manifest, aggregate and graded records were cross-checked against `eval/experiment_summary.json` and historical Git blobs. It contains no replies, customer email, raw messages, session IDs or secrets. The second experiment's combined scores were calculated from its graded rows because its older aggregate omitted those fields; first-experiment combined metrics remain absent.
+- MLflow runs include source commits, prompt/source/dataset hashes, historical configuration and dependencies, metrics and safe evidence artifacts. Repeated import returned the same six run IDs. Model Registry `course_support_agent/1` is `READY`, tied to final measured Improved run `c672cfe271f549ec836c10e3b9c764c6` and measured agent commit `b61f5ca`. Registry tag `stage6_infrastructure_commit` records code commit `501f929`; no production alias was assigned.
+- MLflow Client API loaded the registered pyfunc package and checked its component/archive hashes; its isolated archived agent returned mock `status=success` without an API key or network. A clean local Git clone rebuilt six runs and Registry version 1 from committed files; repeated import/registration produced no duplicates. MLflow UI on `127.0.0.1:5001` returned HTTP 200 and was stopped. Full suite: **83 passed** (77 earlier + 6 MLflow tests), three upstream deprecation/type-hint warnings.
+- CI now installs pinned MLflow and checks out full Git history for historical hash verification. Local import, full tests and `pip check` passed. The stage 6 commits have **not** been pushed; GitHub Actions for these changes remains unverified until separate push approval.
+- Original `data/shop.db` remained SHA-256 `d63278be03ed5465cc5662b791e2dad9181768b375d60dc5cb02a7b3a3df3917`, read-only integrity `ok`, zero foreign-key violations. Teacher source files and copies remain byte-identical. Stage 7 (pipeline/Airflow) is not started; production serving, independent human review and an unseen real eval remain open limitations.

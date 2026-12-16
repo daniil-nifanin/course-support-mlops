@@ -88,3 +88,34 @@ GitHub Actions workflow находится в `.github/workflows/ci.yml`: он �
 (приватный). [Первый фактический запуск CI](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49650207119)
 для коммита `ad69169` завершился успешно: **77 тестов пройдено**. Актуальные
 запуски доступны на [странице workflow](https://github.com/daniil-nifanin/course-support-agent/actions/workflows/ci.yml).
+
+## MLflow и Model Registry
+
+MLflow 3.18.1 установлен в полном `requirements.txt`. Команды используют
+локальные `data/runtime/mlflow/mlflow.db` и `data/runtime/mlflow/artifacts/`;
+основная `data/shop.db` не затрагивается. Доступны один experiment
+`course_support_agent` и шесть real-runs (Baseline и Improved в трёх
+evaluation). Исходные результаты остаются локальными; обезличенный экспорт
+`eval/mlflow_history.json` включён в репозиторий. Для восстановления после
+чистого клонирования нужна полная Git-история (без `--depth`). Если локального
+окружения ещё нет, создайте его командой `conda create -p ./.conda-env
+python=3.12 -y`. Затем установите зависимости и выполните:
+
+```bash
+./.conda-env/bin/python -m pip install -r requirements.txt
+PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 init
+PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 import
+PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 register
+PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 verify
+PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 ui --port 5001
+```
+
+Откройте `http://127.0.0.1:5001`, затем experiment `course_support_agent`
+и раздел Models → `course_support_agent` → version 1. UI слушает только
+`127.0.0.1`; остановите его через `Ctrl+C`. Повторные `import` и `register`
+не создают дубликатов. Команда `export --raw-root artifacts/eval_results`
+нужна только на исходной машине при сознательном обновлении обезличенного
+экспорта; для обычного восстановления она не нужна. Подробные ID runs,
+метрики, происхождение версии и ограничения — в [отчёте этапа 6](eval/stage6_report.md).
+Пакет Registry проверяется офлайн в mock-режиме; веса внешней LLM в нём не
+хранятся. Выпуск в production этим этапом не выполняется.
