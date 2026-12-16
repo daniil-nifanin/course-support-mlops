@@ -192,8 +192,10 @@ read-only, `cap-drop=ALL`, `no-new-privileges`, лимиты CPU/RAM/PID,
 
 - `./.conda-env/bin/python -m pytest -v`: **93 passed**, 3 предупреждения
   сторонних библиотек. Airflow не требуется для CI-тестов; структура DAG
-  проверяется статически, а фактические задачи проверены локально. Удалённый
-  GitHub Actions для коммитов этапа 7 ещё не запускался: push не разрешён.
+  проверяется статически, а фактические задачи проверены локально.
+  [GitHub Actions run 49894772261](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49894772261)
+  на commit `252ec089c0e3440792f088e7d2ada32f2fbfc403` завершился
+  успешно: job `tests` и все шаги success, в логе pytest **93 passed**.
 - Основная `data/shop.db`: SHA-256
   `d63278be03ed5465cc5662b791e2dad9181768b375d60dc5cb02a7b3a3df3917`,
   `integrity_check=ok`, foreign-key violations 0. Копии трёх исходных

@@ -183,6 +183,8 @@ PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m pipeline.lifecycle publish -
 PASS, и только `validate`/`publish` того же DAG run были повторно запущены
 через Scheduler. Новый выпуск — `course_support_agent/2`; повторного real
 evaluation не было. Оценки не являются независимой человеческой разметкой.
+[GitHub Actions CI](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49894772261)
+проверил commit `252ec08`: все шаги успешны, **93 теста прошли**.
 
 Команды для **будущего разрешённого** real-запуска (ключ передаётся только
 через защищённое окружение, не через CLI или DAG config):

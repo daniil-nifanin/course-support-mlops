@@ -188,6 +188,8 @@ The teacher has not specified what happens to an already issued certificate afte
 - Six case-19 exports contain no foreign email. The original user-visible
   real reply cannot be recovered from anonymized evaluation exports; the two
   existing mock regression tests confirm the live answer filter for both
-  versions. Stage 7 commits remain local until separate push approval;
-  GitHub Actions has not run on them. Independent human grading, live-service
-  restart after future release, and managed rollback remain limitations.
+  versions. Nine stage-7 commits through `252ec089c0e3440792f088e7d2ada32f2fbfc403`
+  were pushed after explicit approval. [GitHub Actions run 49894772261](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49894772261)
+  completed successfully for that commit; all job steps passed and pytest
+  logged **93 passed**. Independent human grading, live-service restart after
+  future release, and managed rollback remain limitations.
