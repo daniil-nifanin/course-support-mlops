@@ -178,8 +178,11 @@ PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m pipeline.lifecycle publish -
 завершается ошибкой. При запуске real через DAG после согласования оценок
 очистите **только** `validate` и `publish` выбранного DAG run в Airflow UI и
 запустите Scheduler. Проверка повторно сверит оценки и происхождение.
-Единственный свежий запуск через Scheduler описан в отчёте этапа 7; он пока
-не оценён, и выпуск не выполнялся.
+Единственный свежий запуск через Scheduler описан в отчёте этапа 7. После
+согласования ИИ-подготовленных оценок владельцем проекта Quality Gate дал
+PASS, и только `validate`/`publish` того же DAG run были повторно запущены
+через Scheduler. Новый выпуск — `course_support_agent/2`; повторного real
+evaluation не было. Оценки не являются независимой человеческой разметкой.
 
 Команды для **будущего разрешённого** real-запуска (ключ передаётся только
 через защищённое окружение, не через CLI или DAG config):
@@ -216,7 +219,9 @@ scripts/airflow_local.sh dags test course_support_lifecycle 2026-12-16T18:00:00+
 Явный `AGENT_VERSION` имеет приоритет. `GET /version` показывает выбранную
 версию и `active_release`. Образ этапа 7 читает отдельную read-only копию
 указателя через bind mount; пример запуска выше. Полноценный rollback
-относится к следующему этапу.
+относится к следующему этапу. Текущий локальный release
+`stage7-real-20261216-once` указывает на `course_support_agent/2`, MLflow run
+`985663c9301445e2bfac9a014dc489fb`, измеренный commit `7d4a4d1`.
 
 Локальный UI можно открыть командой `scripts/airflow_local.sh webserver
 --port 8081` по адресу `http://127.0.0.1:8081`. Если аккаунт ещё не создан,

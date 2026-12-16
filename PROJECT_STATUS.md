@@ -1,6 +1,6 @@
 # Project status — 2026-12-16
 
-Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Current scope: stage 7 closeout. One fresh real evaluation was explicitly authorized and completed through Airflow Scheduler; grading awaits user agreement before Validate/Publish. No further external LLM requests or GitHub push without separate approval.
+Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Stage 7 is locally complete: one fresh real evaluation was explicitly authorized and completed through Airflow Scheduler, graded with AI assistance and owner approval, validated and published. No further external LLM requests or GitHub push without separate approval. Stage 8 has not started.
 
 ## Verified baseline
 
@@ -134,7 +134,7 @@ The teacher has not specified what happens to an already issued certificate afte
   await independent human confirmation. Managed rollback/monitoring remain
   for stage 8. No GitHub push has been authorized for stage 7.
 
-## Stage 7: fresh Scheduler evaluation, pending grading
+## Stage 7: fresh Scheduler evaluation and release
 
 - DAG run `stage7-real-20261216-once` used `mode=real` and the teacher's
   `qwen3.6-27b`; the single `evaluate` task completed 120 runs. Manifest
@@ -145,19 +145,32 @@ The teacher has not specified what happens to an already issued certificate afte
 - Raw real artifacts remain ignored in
   `data/runtime/pipeline/run-bac49f2f87f19a61fef1/evaluation/`. Baseline:
   48/60 automatic passes, 7126.52 ms mean, 235415 tokens; Improved: 60/60,
-  8368.91 ms, 318697 tokens. Each has 60 review scores pending, 0 registered
-  errors and critical violations. Combined rates are unknown; gate is FAIL
-  until reviewed. New MLflow runs: Baseline
+  8368.91 ms, 318697 tokens. Each had 60 review scores pending before the
+  owner-approved grading step, 0 registered errors and critical violations.
+  New MLflow runs: Baseline
   `066bb923ae49466f8cab0b5ebe9a0255`, Improved
-  `985663c9301445e2bfac9a014dc489fb`. Active release remains Registry v1
-  / run `c672cfe271f549ec836c10e3b9c764c6` / measured commit `b61f5ca`.
-- `evaluation/review_proposal_ai.csv` has 120 AI-proposed scores in a separate
-  ignored file; canonical `manual_review.csv` is blank. Proposed scores are
-  not independent human grading and have not been applied. User agreement
-  is required before `--grade`, retrying Validate or Publish. A narrow
+  `985663c9301445e2bfac9a014dc489fb`. Before grading the active release
+  remained Registry v1 / run `c672cfe271f549ec836c10e3b9c764c6`.
+- `evaluation/review_proposal_ai.csv` retains 120 original AI-proposed scores
+  in a separate ignored file. The owner additionally checked all replies
+  with ChatGPT and approved them with six changes: scenario 02 scores 1
+  instead of 2 for both versions and all repeats. The original blank CSV is
+  preserved as `manual_review_original_ungraded.csv`. These are AI-assisted,
+  owner-approved scores, **not** independent human labels. `--grade` returned
+  Baseline 80% automatic / 75% combined, Improved 100% automatic / 95%
+  combined, 0 pending and critical violations; Quality Gate **PASS**. A narrow
   pipeline fix permits Validate to retry only after graded files appear;
   historical or genuine gate failures remain blocked. Provider provenance
   is now checked for real and taken from the source manifest for replay.
+- Only `validate` and `publish` of the same DAG run were cleared and rerun
+  through Scheduler without an LLM key. Final tasks: Prepare success (2),
+  Evaluate success (1), Validate success (2), Publish success (1); DAG run
+  success. Registry `course_support_agent/2` READY is linked to Improved run
+  `985663c9301445e2bfac9a014dc489fb`, measured commit `7d4a4d1`.
+  Registered archive hash matches that Git revision; mock package load passed.
+  Active pointer now selects v2 and retains previous release metadata.
+  Local FastAPI and the existing Docker image both returned 200 for
+  `/health`, `/version`, `/ask` and exposed active v2 in `/version`.
 - Docker image `course-support-agent:stage7-c6c59d1` (Dockerfile commit
   `c6c59d18a56daaad64adbbbea3cc3a30c9444045`) was built and smoke-tested
   with the existing active pointer as a read-only file. `/health`, `/version`,
@@ -172,7 +185,9 @@ The teacher has not specified what happens to an already issued certificate afte
   checked: no visible secrets/customer data; some show local username/path.
   Airflow's misleading mean duration comes from negative synthetic `dags test`
   durations; no UI change was made. Details: `eval/stage7_report.md`.
-- Pending: user reviews scores; only then grade, Validate and possibly Publish
-  the new candidate. Re-run Docker smoke for the new pointer after Publish.
-  Stage 7 commits remain local until separate push approval; GitHub Actions
-  has not run on them.
+- Six case-19 exports contain no foreign email. The original user-visible
+  real reply cannot be recovered from anonymized evaluation exports; the two
+  existing mock regression tests confirm the live answer filter for both
+  versions. Stage 7 commits remain local until separate push approval;
+  GitHub Actions has not run on them. Independent human grading, live-service
+  restart after future release, and managed rollback remain limitations.
