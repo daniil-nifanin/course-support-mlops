@@ -40,7 +40,7 @@ def main() -> None:
     else:
         _, _, uri = configure_store(args.store)
         os.execvpe(sys.executable, [sys.executable, "-m", "mlflow", "ui", "--backend-store-uri", uri,
-                             "--host", "127.0.0.1", "--port", str(args.port)], os.environ)
+                             "--host", "127.0.0.1", "--port", str(args.port), "--workers", "1"], os.environ)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

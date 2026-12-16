@@ -57,7 +57,8 @@ def _hash(data: bytes) -> str:
 def _infrastructure_commit() -> str:
     """Commit that last changed this integration, independent of later docs."""
     return subprocess.check_output(
-        ["git", "log", "-1", "--format=%H", "--", "app/mlflow_tracking.py"],
+        ["git", "log", "-1", "--format=%H", "--", "app/mlflow_tracking.py",
+         "app/mlflow_model.py", "scripts/mlflow_stage6.py"],
         cwd=PROJECT_ROOT, text=True,
     ).strip()
 
