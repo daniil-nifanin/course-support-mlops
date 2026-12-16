@@ -1,5 +1,6 @@
 # Virtual environments
 .conda-env/
+.airflow-env/
 .venv/
 venv/
 env/
@@ -57,6 +58,8 @@ artifacts/screenshots/
 
 # Airflow local temporary files
 airflow_home/
+data/runtime/airflow/
+data/runtime/pipeline/
 airflow.cfg
 airflow.db
 webserver_config.py

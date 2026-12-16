@@ -1,0 +1,2 @@
+# Install only into .airflow-env with the official Airflow 2.10.5 Python 3.12 constraints.
+apache-airflow==2.10.5

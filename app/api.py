@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import sqlite3
 import time
@@ -63,9 +64,12 @@ def create_app(
     state_db_path: Path | None = None,
     trace_path: Path | None = None,
     llm_adapter: BaseLLMAdapter | None = None,
+    active_version_path: Path | None = None,
 ) -> FastAPI:
     """Build an API with injectable mock adapter and disposable databases."""
-    selected_version = version or os.getenv("AGENT_VERSION", "improved")
+    pointer_path = Path(active_version_path or os.getenv("ACTIVE_VERSION_PATH", DATA_DIR / "runtime" / "active_version.json"))
+    active_release = json.loads(pointer_path.read_text(encoding="utf-8")) if pointer_path.is_file() else None
+    selected_version = version or os.getenv("AGENT_VERSION") or (active_release["agent_version"] if active_release else "improved")
     selected_mode = mode or os.getenv("LLM_MODE", "mock")
     if selected_mode not in ("mock", "real"):
         raise ValueError("LLM_MODE must be 'mock' or 'real'")
@@ -130,6 +134,12 @@ def create_app(
             "prompt_sha256": hashlib.sha256(prompt).hexdigest(),
             "rag": rag.manifest_info() if rag else None,
             "git_commit": os.getenv("APP_GIT_COMMIT") or None,
+            "active_release": ({
+                "release_id": active_release["release_id"],
+                "registry_model": active_release["registry_model"],
+                "registry_version": active_release["registry_version"],
+                "measured_git_commit": active_release["measured_git_commit"],
+            } if active_release and selected_version == active_release["agent_version"] else None),
         }
         result["request_id"] = local_trace("success", started)
         return result

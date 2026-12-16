@@ -397,6 +397,64 @@ def register_candidate(store: Path = DEFAULT_STORE, history_path: Path = HISTORY
     return version
 
 
+def register_validated_run(run_id: str, source_eval_id: str, manifest: dict,
+                           store: Path = DEFAULT_STORE):
+    """Register a newly graded real run, preserving its measured source commit."""
+    import mlflow
+    from app.mlflow_model import ArchivedAgentModel
+
+    client, experiment_id, _ = configure_store(store)
+    run = client.get_run(run_id)
+    commit = manifest["git_commit"]
+    if (run.info.experiment_id != experiment_id or run.data.params.get("mode") != "real"
+        or run.data.params.get("version") != "improved"
+        or run.data.params.get("git_commit") != commit
+        or run.data.params.get("prompt_sha256") != manifest["prompt_sha256"]["improved"]
+        or run.data.params.get("eval_dataset_sha256") != manifest["eval_dataset_sha256"]
+        or run.data.tags.get("quality_gate") != "PASS"):
+        raise ValueError("MLflow run is not a validated measured candidate")
+    tags = {
+        "source_eval_id": source_eval_id, "measured_commit": commit,
+        "external_model": manifest["model_id"],
+        "prompt_sha256": manifest["prompt_sha256"]["improved"],
+        "agent_sha256": _hash(_git_blob(commit, "app/agent.py")),
+        "tools_sha256": _hash(_git_blob(commit, "app/tools.py")),
+        "rag_index_version": manifest["rag"]["index_version"],
+        "eval_dataset_sha256": manifest["eval_dataset_sha256"],
+        "source_sql_sha256": manifest["source_sha256"]["shop.sql"],
+        "stage7_infrastructure_commit": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=PROJECT_ROOT, text=True).strip(),
+    }
+    existing = [v for v in client.search_model_versions(f"name = '{MODEL_NAME}'")
+                if v.tags.get("source_eval_id") == source_eval_id]
+    if len(existing) > 1:
+        raise ValueError("Duplicate Registry versions for evaluation")
+    if existing:
+        version = existing[0]
+        if version.run_id != run_id or version.tags.get("measured_commit") != commit:
+            raise ValueError("Registry candidate provenance mismatch")
+        return version
+    archive = subprocess.check_output(
+        ["git", "archive", "--format=tar", commit, "app", "prompts", "docs",
+         "data/shop.sql", "scripts/init_db.py"], cwd=PROJECT_ROOT,
+    )
+    with tempfile.TemporaryDirectory(prefix="course-mlflow-new-candidate-") as temporary:
+        archive_path = Path(temporary) / "agent_source.tar"
+        archive_path.write_bytes(archive)
+        with mlflow.start_run(run_id=run_id):
+            info = mlflow.pyfunc.log_model(
+                name="agent_package", python_model=ArchivedAgentModel(),
+                artifacts={"agent_source": str(archive_path)},
+                pip_requirements=["mlflow==3.18.1", "scikit-learn==1.9.1", "python-dotenv==1.2.4"],
+                metadata={**tags, "generation": manifest["generation"],
+                          "rag": manifest["rag"], "source_sha256": manifest["source_sha256"],
+                          "dependency_versions": manifest["dependency_versions"],
+                          "source_archive_sha256": _hash(archive)},
+            )
+        version = mlflow.register_model(info.model_uri, MODEL_NAME, tags=tags)
+    return version
+
+
 def verify_registry(store: Path = DEFAULT_STORE, history_path: Path = HISTORY_PATH) -> dict:
     import mlflow
 
