@@ -2,6 +2,7 @@
 # Run the isolated Airflow CLI with project-local state and one worker.
 set -eu
 project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export PATH="$project_root/.airflow-env/bin:$PATH"
 export AIRFLOW_HOME="$project_root/data/runtime/airflow"
 export AIRFLOW__CORE__DAGS_FOLDER="$project_root/dags"
 export AIRFLOW__CORE__LOAD_EXAMPLES=False
