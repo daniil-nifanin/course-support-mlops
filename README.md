@@ -88,6 +88,8 @@ GitHub Actions workflow находится в `.github/workflows/ci.yml`: он �
 (приватный). [Первый фактический запуск CI](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49650207119)
 для коммита `ad69169` завершился успешно: **77 тестов пройдено**. Актуальные
 запуски доступны на [странице workflow](https://github.com/daniil-nifanin/course-support-agent/actions/workflows/ci.yml).
+Этап 6 также проверен [фактическим запуском CI](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49808787081)
+для коммита `f3b8c36`: **83 passed**.
 
 ## MLflow и Model Registry
 
