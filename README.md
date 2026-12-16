@@ -294,3 +294,5 @@ smoke-test механизм возвращает предыдущий указа
 также нужно перезапустить с обновлённой read-only копией указателя.
 Фактические проверки и список скриншотов приведены в
 [отчёте этапа 8А](eval/stage8a_report.md).
+[GitHub Actions CI](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49902601802)
+проверил commit `bdbf878`: все шаги успешны, **98 тестов прошли**.

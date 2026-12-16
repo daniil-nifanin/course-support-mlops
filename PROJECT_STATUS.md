@@ -237,4 +237,6 @@ The teacher has not specified what happens to an already issued certificate afte
   integrity `ok`, no foreign-key violations, teacher copies byte-identical.
   Three historical eval manifests remain, MLflow has 8 runs and Registry
   versions 1/2 READY, Airflow has 17 DAG runs with final real run success.
-  GitHub Actions has not run for stage-8A commits before an approved push.
+  Three stage-8A commits through `bdbf878a594b6639aec9f2c76ed215774b53824f`
+  were pushed after explicit approval. [GitHub Actions run 49902601802](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49902601802)
+  completed successfully; all steps passed and pytest logged **98 passed**.

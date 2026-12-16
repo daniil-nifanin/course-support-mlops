@@ -105,8 +105,10 @@ read-only mount указателя, публикация порта только
 
 - `./.conda-env/bin/python -m pytest -v`: **98 passed**, 3 предупреждения
   сторонних библиотек. Проверки используют mock и временные базы; новых
-  внешних LLM-запросов не было. Удалённый CI для этапа 8А до разрешённого
-  push ещё не запускался.
+  внешних LLM-запросов не было.
+  [GitHub Actions run 49902601802](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49902601802)
+  на commit `bdbf878a594b6639aec9f2c76ed215774b53824f` завершился
+  успешно: job `tests`, все шаги success, лог pytest — **98 passed**.
 - Основная `data/shop.db`: SHA-256
   `d63278be03ed5465cc5662b791e2dad9181768b375d60dc5cb02a7b3a3df3917`,
   read-only `integrity_check=ok`, foreign-key violations 0. Копии
