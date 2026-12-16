@@ -356,16 +356,16 @@ def publish(run_id: str, *, runs_root: Path = DEFAULT_RUNS,
         _write(path, release)
         try:
             _smoke(path)
+            result = {"run_id": run_id, "status": "PUBLISHED", "release": release,
+                      "previous_release_id": previous.get("release_id") if previous else None,
+                      "smoke_status": "PASS"}
+            _write(work / "publish.json", result)
         except Exception:
             if previous is None:
                 path.unlink(missing_ok=True)
             else:
                 _write(path, previous)
             raise
-        result = {"run_id": run_id, "status": "PUBLISHED", "release": release,
-                  "previous_release_id": previous.get("release_id") if previous else None,
-                  "smoke_status": "PASS"}
-        _write(work / "publish.json", result)
         return result
 
 

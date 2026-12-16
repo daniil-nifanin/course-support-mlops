@@ -115,6 +115,28 @@ def test_failed_post_activation_smoke_restores_previous_pointer(pipeline_state, 
     assert not (lifecycle._run_dir("case-restore", runs) / "publish.json").exists()
 
 
+def test_failed_publish_receipt_restores_previous_pointer(pipeline_state, monkeypatch):
+    root, runs, store, _, _ = _run(pipeline_state, "case-receipt")
+    lifecycle.validate("case-receipt", runs_root=runs)
+    active = root / "active-receipt.json"
+    _run(pipeline_state, "case-receipt-first")
+    lifecycle.validate("case-receipt-first", runs_root=runs)
+    lifecycle.publish("case-receipt-first", runs_root=runs, active_path=active, mlflow_store=store)
+    before = active.read_bytes()
+    original = lifecycle._write
+
+    def fail_receipt(path, data):
+        if path.name == "publish.json" and data["run_id"] == "case-receipt":
+            raise OSError("simulated receipt write failure")
+        return original(path, data)
+
+    monkeypatch.setattr(lifecycle, "_write", fail_receipt)
+    with pytest.raises(OSError, match="receipt"):
+        lifecycle.publish("case-receipt", runs_root=runs, active_path=active, mlflow_store=store)
+    assert active.read_bytes() == before
+    assert not (lifecycle._run_dir("case-receipt", runs) / "publish.json").exists()
+
+
 def test_mock_cannot_release_and_real_requires_explicit_opt_in(pipeline_state):
     root, shop = pipeline_state
     runs = root / "runs"
