@@ -100,3 +100,38 @@ The teacher has not specified what happens to an already issued certificate afte
 - MLflow Client API loaded the registered pyfunc package and checked its component/archive hashes; its isolated archived agent returned mock `status=success` without an API key or network. A clean local Git clone rebuilt six runs and Registry version 1 from committed files; repeated import/registration produced no duplicates. MLflow UI with one worker on `127.0.0.1:5001` returned HTTP 200 and was stopped. Full suite: **83 passed** (77 earlier + 6 MLflow tests), three upstream deprecation/type-hint warnings.
 - CI installs pinned MLflow and checks out full Git history for historical hash verification. Local import, full tests and `pip check` passed. Stage 6 code through commit `f3b8c36d7f17ddbb00f0b7ebb5048ffc5d2c358b` was pushed after user approval. [GitHub Actions run 49808787081](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49808787081) completed successfully; all steps passed and its pytest log reports **83 passed**. No real LLM or API key was used.
 - Original `data/shop.db` remained SHA-256 `d63278be03ed5465cc5662b791e2dad9181768b375d60dc5cb02a7b3a3df3917`, read-only integrity `ok`, zero foreign-key violations. Teacher source files and copies remain byte-identical. Stage 7 (pipeline/Airflow) is not started; production serving, independent human review and an unseen real eval remain open limitations.
+
+## Stage 7: Pipeline and Apache Airflow locally completed
+
+- Code commit `f56351637bdebd5fbabe4a8e6b391face1d3e76e` adds reusable
+  `prepare → evaluate → validate → publish` commands, one Airflow DAG
+  `course_support_lifecycle`, local active-version pointer and FastAPI startup
+  selection. Airflow 2.10.5 is installed in separate ignored `.airflow-env`
+  with official Python 3.12 constraints; main `.conda-env` was unchanged.
+  Local Airflow uses SQLite, SequentialExecutor, parallelism 1, one worker,
+  and loopback-only UI. It loads the DAG without import errors; UI returned
+  HTTP 200 and was stopped. No new real LLM request occurred.
+- Five post-commit DAG tests are recorded in `eval/stage7_report.md`: A
+  confirmed real replay succeeded through all four tasks; B historical
+  Improved v1 failed Validate and did not Publish; C repeated replay
+  succeeded with a distinct run ID/artifact directory; D retried Prepare
+  after a controlled transient error and succeeded on attempt 2; mock
+  failed Validate and did not Publish. These are Airflow `dags test` runs,
+  not new real evaluations. Replay retained six MLflow runs and Registry
+  version 1 without duplicates.
+- Active local release after the tests is
+  `manual__2026-12-16T16:04:00+00:00` → `course_support_agent/1` READY →
+  MLflow `c672cfe271f549ec836c10e3b9c764c6` → measured commit `b61f5ca`.
+  Local FastAPI actually read the pointer: `/health`, `/version`, `/ask`
+  returned 200 in mock mode; `/version` exposed the same release. Full suite:
+  **91 passed**. Original shop database SHA-256 unchanged; integrity `ok`,
+  zero foreign-key violations, teacher copies byte-identical.
+- A fresh real evaluation through DAG is implemented with two explicit
+  authorization switches but was not run. It requires later 0–2 grading,
+  completed Quality Gate, and a separate Registry version tied to its own
+  measured commit; no mock or ungraded result can publish. This untested real
+  path is a validation limitation, not evidence of fresh model quality.
+  AI-assisted historical reviews still await independent human confirmation.
+  The active pointer takes effect at API startup; the stage-5 Docker image
+  predates this mechanism and was not rebuilt. Managed rollback/monitoring
+  remain for stage 8. No GitHub push has been authorized for stage 7.

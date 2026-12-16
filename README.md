@@ -121,3 +121,98 @@ PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 ui --p
 метрики, происхождение версии и ограничения — в [отчёте этапа 6](eval/stage6_report.md).
 Пакет Registry проверяется офлайн в mock-режиме; веса внешней LLM в нём не
 хранятся. Выпуск в production этим этапом не выполняется.
+
+## Pipeline и Apache Airflow (этап 7)
+
+Pipeline `prepare → evaluate → validate → publish` реализован в
+`pipeline.lifecycle`. Airflow 2.10.5 установлен **отдельно** от `.conda-env`:
+
+```bash
+./.conda-env/bin/python -m venv .airflow-env
+./.airflow-env/bin/python -m pip install --no-cache-dir -r requirements-airflow.txt \
+  --constraint https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.12.txt
+./.airflow-env/bin/python -m pip check
+scripts/airflow_local.sh db migrate
+scripts/airflow_local.sh dags list
+scripts/airflow_local.sh dags list-import-errors
+```
+
+Нужен Python 3.12. Команды используют официальный constraints для этой
+версии Airflow. `scripts/airflow_local.sh` задаёт локальный `AIRFLOW_HOME`,
+`SequentialExecutor`, параллелизм 1 и вызывает приложение через
+`.conda-env/bin/python`; Airflow не устанавливается в основной Docker-образ.
+На чистом клоне до запуска восстановите `data/shop.db` из `shop.sql` командой
+`./.conda-env/bin/python -m scripts.init_db --db data/shop.db`, затем
+инициализируйте MLflow командами предыдущего раздела. Исходная база при
+работе pipeline открывается только для чтения; eval использует её временные копии.
+
+Каждый запуск получает уникальный `run_id` и каталог в `data/runtime/pipeline/`.
+Отдельные команды для подтверждённого replay без LLM:
+
+```bash
+PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m pipeline.lifecycle prepare --run-id manual-replay-1 --mode replay --eval-id real-20261215T193155Z-3fb943
+PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m pipeline.lifecycle evaluate --run-id manual-replay-1
+PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m pipeline.lifecycle validate --run-id manual-replay-1
+PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m pipeline.lifecycle publish --run-id manual-replay-1
+```
+
+Технический mock: `prepare --run-id manual-mock-1 --mode mock`, затем
+`evaluate --run-id manual-mock-1` и `validate --run-id manual-mock-1`.
+Последняя команда предсказуемо блокирует выпуск. Новый real-прогон требует
+**отдельного разрешения**, `PIPELINE_ALLOW_REAL=1`, `--allow-real-requests` у
+`evaluate` и действующей конфигурации LLM. После 120 прогонов необходимо
+заполнить `manual_review.csv` по существующей рубрике, выполнить
+`./.conda-env/bin/python -m eval.run_eval --grade <evaluation_dir>`, затем
+`validate` и `publish` с тем же `run_id`. Пока оценки отсутствуют, Validate
+завершается ошибкой. При запуске real через DAG эти два шага можно повторить
+после оценки, очистив их состояния в Airflow. Новый real-путь реализован, но
+на этом этапе не запускался и не является измеренным результатом.
+
+Команды для **будущего разрешённого** real-запуска (ключ передаётся только
+через защищённое окружение, не через CLI или DAG config):
+
+```bash
+./.conda-env/bin/python -m pipeline.lifecycle prepare --run-id authorized-real-1 --mode real
+PIPELINE_ALLOW_REAL=1 ./.conda-env/bin/python -m pipeline.lifecycle evaluate --run-id authorized-real-1 --allow-real-requests
+# После проверки и заполнения manual_review.csv в каталоге evaluation:
+./.conda-env/bin/python -m eval.run_eval --grade <evaluation_dir>
+./.conda-env/bin/python -m pipeline.lifecycle validate --run-id authorized-real-1
+./.conda-env/bin/python -m pipeline.lifecycle publish --run-id authorized-real-1
+```
+
+Фактически проверенный DAG `course_support_lifecycle` запускается вручную:
+
+```bash
+scripts/airflow_local.sh dags test course_support_lifecycle 2026-12-16T16:01:00+00:00 \
+  --conf '{"mode":"replay","eval_id":"real-20261215T193155Z-3fb943"}'
+```
+
+Для нового запуска укажите **новую** дату или запустите DAG через UI.
+Для неудачного исторического Improved v1 используйте eval ID
+`real-20261215T161734Z-fed1d8`; для контролируемого retry добавьте
+`"retry_demo":true` к конфигурации. Реальный режим DAG требует одновременно
+`"mode":"real","allow_real_requests":true` в конфигурации и
+`PIPELINE_ALLOW_REAL=1` в окружении Airflow. Никогда не передавайте ключ в
+конфигурации DAG или XCom. Воспроизводимые исходы и точные run ID приведены в
+[отчёте этапа 7](eval/stage7_report.md).
+
+После успешного Publish локальный указатель находится в
+`data/runtime/active_version.json`. Он содержит Registry version, run ID,
+измеренный Git commit и release ID. `scripts.serve` читает его при **старте**;
+для применения новой версии к уже работающему сервису перезапустите API.
+Явный `AGENT_VERSION` имеет приоритет. `GET /version` показывает выбранную
+версию и `active_release`. В Docker-образе этапа 5 указатель ещё не включён;
+для контейнерного выпуска потребуется отдельная сборка с конфигурацией
+указателя. Полноценный rollback относится к следующему этапу.
+
+Локальный UI можно открыть командой `scripts/airflow_local.sh webserver
+--port 8081` по адресу `http://127.0.0.1:8081`. Если аккаунт ещё не создан,
+создайте его интерактивно через `scripts/airflow_local.sh users create
+--username local --firstname Local --lastname User --role Admin
+--email local@example.com` (команда запросит пароль; не помещайте его в
+командную строку или Git). Для запусков из интерфейса
+отдельно запустите `scripts/airflow_local.sh scheduler`; для приведённых выше
+`dags test` scheduler не нужен. В UI откройте DAG
+`course_support_lifecycle` → Grid/Graph, выберите run ID из отчёта, затем
+Task Instance → Logs для `prepare`, `validate` и `publish`. Локальная SQLite
+Airflow, логи и eval-артефакты исключены из Git.
