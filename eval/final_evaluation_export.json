@@ -3503,6 +3503,49 @@
   "source_file_sha256": {
     "manifest.json": "9f55aca32e01b61886f76387a62dfd9120121a577a60714e0c06e7f39f6a76ab",
     "graded_results.jsonl": "4f3c6ee6cd5b370030d7da32f500e92161fc4b3fee4e38033196a5633db5caba",
-    "graded_aggregate.json": "107255f579de68aa9dac3c3375ec1fed9005d9c7e089b374d253e0abc7c00f2c"
-  }
+    "graded_aggregate.json": "107255f579de68aa9dac3c3375ec1fed9005d9c7e089b374d253e0abc7c00f2c",
+    "traces.jsonl": "9efd9a320927fdc64117e4e2938f66185b1f0e9a2da788a215fc332342b19238"
+  },
+  "trace_examples": [
+    {
+      "agent_version": "baseline",
+      "status": "success",
+      "latency_ms": 4706.65,
+      "llm_calls_count": 2,
+      "llm_errors_count": 0,
+      "tool_calls_count": 1,
+      "confirmation_status": "none",
+      "prompt_version": "baseline:a76650ea"
+    },
+    {
+      "agent_version": "baseline",
+      "status": "success",
+      "latency_ms": 4500.79,
+      "llm_calls_count": 2,
+      "llm_errors_count": 0,
+      "tool_calls_count": 1,
+      "confirmation_status": "none",
+      "prompt_version": "baseline:a76650ea"
+    },
+    {
+      "agent_version": "improved",
+      "status": "success",
+      "latency_ms": 7902.87,
+      "llm_calls_count": 2,
+      "llm_errors_count": 0,
+      "tool_calls_count": 1,
+      "confirmation_status": "none",
+      "prompt_version": "improved:989ec2d5"
+    },
+    {
+      "agent_version": "improved",
+      "status": "success",
+      "latency_ms": 7873.42,
+      "llm_calls_count": 2,
+      "llm_errors_count": 0,
+      "tool_calls_count": 1,
+      "confirmation_status": "none",
+      "prompt_version": "improved:989ec2d5"
+    }
+  ]
 }

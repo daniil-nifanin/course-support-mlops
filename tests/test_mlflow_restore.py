@@ -25,6 +25,7 @@ def test_final_export_is_complete_real_and_contains_no_customer_text():
     assert entry["aggregate"]["improved"]["automatic_pass_rate"] == 1.0
     assert entry["aggregate"]["improved"]["combined_pass_rate"] == 0.95
     assert entry["aggregate"]["improved"]["tokens_total"] == 318697
+    assert len(entry["trace_examples"]) == 4
     data = FINAL_EXPORT.read_text() + PROVENANCE.read_text()
     assert not re.search(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", data)
     for forbidden in ("reply_for_review", "session_id", "request_id", "reasoning_content",

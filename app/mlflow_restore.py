@@ -14,7 +14,7 @@ from pathlib import Path
 
 from app.mlflow_tracking import (
     DEFAULT_STORE, HISTORY_PATH, MANIFEST_KEYS, METRIC_KEYS, MODEL_NAME,
-    PROJECT_ROOT, RECORD_KEYS, _hash,
+    PROJECT_ROOT, RECORD_KEYS, TRACE_KEYS, _hash,
     _run_artifacts, _validate_entry, configure_store, import_history,
     load_history, register_candidate, register_validated_run,
 )
@@ -67,6 +67,19 @@ def load_final_export(path: Path = FINAL_EXPORT, *, provenance_path: Path = PROV
                 not isinstance(value, str) or not SAFE_CODE.fullmatch(value) for value in row[field]
             )):
                 raise ValueError("Unsafe free text in measured row")
+    trace_examples = raw.get("trace_examples")
+    if (not isinstance(trace_examples, list) or len(trace_examples) != 4
+        or any(not isinstance(row, dict) or not set(row).issubset(TRACE_KEYS)
+               for row in trace_examples)
+        or sum(row.get("agent_version") == "baseline" for row in trace_examples) != 2
+        or sum(row.get("agent_version") == "improved" for row in trace_examples) != 2):
+        raise ValueError("Missing safe final trace examples")
+    for row in trace_examples:
+        if (row.get("status") != "success" or row.get("confirmation_status") != "none"
+            or not re.fullmatch(r"(?:baseline|improved):[0-9a-f]{8}", row.get("prompt_version", ""))
+            or any(not isinstance(row.get(key), (int, float)) or row[key] < 0
+                   for key in ("latency_ms", "llm_calls_count", "llm_errors_count", "tool_calls_count"))):
+            raise ValueError("Unsafe final trace example")
     manifest = raw["manifest"]
     entry = {
         "id": FINAL_SOURCE,
@@ -79,7 +92,7 @@ def load_final_export(path: Path = FINAL_EXPORT, *, provenance_path: Path = PROV
         "aggregate": {version: {key: data[key] for key in METRIC_KEYS if key in data}
                       for version, data in raw["aggregate"].items() if version != "quality_gate"},
         "records": records,
-        "trace_examples": [],  # Not present in the committed fourth export.
+        "trace_examples": trace_examples,
     }
     summary = {"id": FINAL_SOURCE, "git_commit": manifest["git_commit"],
                "model_id": manifest["model_id"], "quality_gate": "PASS",
@@ -113,7 +126,7 @@ def load_final_export(path: Path = FINAL_EXPORT, *, provenance_path: Path = PROV
     if raw.get("evaluation_path_hint") != "data/runtime/pipeline/run-bac49f2f87f19a61fef1/evaluation":
         raise ValueError("Unexpected final evaluation source path")
     if set(raw.get("source_file_sha256", {})) != {
-        "manifest.json", "graded_results.jsonl", "graded_aggregate.json"
+        "manifest.json", "graded_results.jsonl", "graded_aggregate.json", "traces.jsonl"
     } or any(not re.fullmatch(r"[0-9a-f]{64}", h) for h in raw["source_file_sha256"].values()):
         raise ValueError("Invalid original evaluation file hashes")
     # On the source machine, also verify the recorded file hashes. The clean
