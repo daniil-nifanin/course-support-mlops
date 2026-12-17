@@ -15,9 +15,9 @@
 | Сравнение качества | `eval/run_eval.py`, агрегаты | 4 real × 120; повторный расчёт | Последний: 75% Baseline / 95% Improved combined | [экспорт 4](eval/final_evaluation_export.json) | выполнено |
 | Независимая ручная оценка текста | `manual_review.csv` локально | Проверено происхождение оценок | Оценки подготовлены ИИ и одобрены владельцем; независимой разметки нет | [stage7](eval/stage7_report.md) | частично |
 | Анализ ≥2 ошибок | `eval/real_eval_v1.md` | Сверка сохранённых tool sequences | Разобраны 08, 10, 11 и другие | [анализ](eval/real_eval_v1.md) | выполнено |
-| MLflow experiment/runs | `app/mlflow_tracking.py` | Client API и чистый клон | 8 локальных real runs; 6 восстанавливаются из Git | [stage6](eval/stage6_report.md), [stage7](eval/stage7_report.md) | частично |
-| MLflow params/metrics/artifacts/traces | MLflow local store, allowlisted exports | Client API; чистый клон | Первые 6 восстановлены с артефактами; четвёртый локален | [stage6](eval/stage6_report.md), [экспорт 4](eval/final_evaluation_export.json) | частично |
-| Model Registry | `app/mlflow_model.py`, `pipeline.lifecycle` | Client API, mock load | v1 и локальная активная v2 READY; клон восстанавливает v1 | [stage6](eval/stage6_report.md), [stage7](eval/stage7_report.md) | частично |
+| MLflow experiment/runs | `app/mlflow_tracking.py`, `app/mlflow_restore.py` | Client API и новый чистый клон | Все 8 real runs восстановлены из Git; новые ID связаны с оригинальными | [экспорты](eval/restore_provenance.json), [тест](tests/test_mlflow_restore.py) | выполнено |
+| MLflow params/metrics/artifacts/traces | MLflow local store, allowlisted exports | Client API, пересчёт и чистый клон | 8 runs с метриками и безопасными артефактами; 4 технических trace-примера последнего запуска | [экспорт 4](eval/final_evaluation_export.json), [тест](tests/test_mlflow_restore.py) | выполнено |
+| Model Registry | `app/mlflow_model.py`, `app/mlflow_restore.py` | Client API, загрузка обоих пакетов в mock | v1/v2 READY в чистом клоне, v2 связана с последним measured run | [тест](tests/test_mlflow_restore.py), [паспорт](project_passport.md#10-зарегистрированная-версия) | выполнено |
 | Pipeline prepare | `pipeline/lifecycle.py` | Tests и Airflow task | Проверки исходников, БД, eval, RAG, manifest | [stage7](eval/stage7_report.md) | выполнено |
 | Pipeline evaluate | `pipeline/lifecycle.py`, общий runner | Scheduler real, replay, mock | Свежие 120 real-прогонов один раз; режимы разделены | [stage7](eval/stage7_report.md) | выполнено |
 | Pipeline validate / Quality Gate | `pipeline/lifecycle.py`, `eval/metrics.py` | Заблокированный, mock и PASS DAG runs | Неполный/неудачный кандидат не выпущен | [stage7](eval/stage7_report.md) | выполнено |
@@ -32,7 +32,7 @@
 | Feedback и ручной разбор | `app/feedback.py`, `/feedback` | Mock API, review CLI | Оценка связана с trace и сессией | [stage8a](eval/stage8a_report.md) | выполнено |
 | Rollback | `pipeline/rollback.py` | Два перезапуска FastAPI | Improved v2 → Baseline → Improved v2 | [stage8a](eval/stage8a_report.md) | выполнено |
 | Паспорт, 23 пункта | `project_passport.md` | Сверка §24 | 23 нумерованных пункта, ограничения указаны | [паспорт](project_passport.md) | выполнено |
-| Полная воспроизводимость активной v2 из Git | Runtime и экспорт последнего eval | Чистый клон, MLflow import/register/verify | В клоне восстановлена **v1**, а v2/активный указатель — нет | [проверка](project_passport.md#23-безопасность-и-ограничения) | частично |
+| Воспроизводимость активной v2 из Git | `restore-all`, два безопасных экспорта и карта ID | Новый чистый клон, `verify-all`, HTTP mock | Восстановлены 8 runs, v1/v2 и активная Improved; повтор без дубликатов | [README](README.md#mlflow-и-model-registry), [тест](tests/test_mlflow_restore.py) | выполнено |
 | Реальные скриншоты компонентов | `artifacts/screenshots/` локально | Инвентаризация 19 PNG, проверка размеров | Файлы есть локально, но содержимое не проверено на чувствительные данные и в Git их нет | [перечень](PROJECT_STATUS.md#инвентаризация-скриншотов-и-недостающие-доказательства) | частично |
 
 ## Дисциплина «Разработка ИИ-агентов»
@@ -60,7 +60,7 @@
 | Изоляция прогонов | `eval/fixtures.py` | Тесты и manifest | Раздельные временные shop/session БД | [REPORT §6](REPORT.md#6-eval-набор) | выполнено |
 | Доля успешных прогонов | `eval/metrics.py` | Пересчёт graded rows | Последний auto 80/100%; combined 75/95% | [экспорт 4](eval/final_evaluation_export.json) | выполнено |
 | Токены и время | `eval/metrics.py`, traces | Сверка агрегатов | Последний 235415/318697 токенов; 7126,52/8368,91 мс | [REPORT §9](REPORT.md#9-время-и-токены) | выполнено |
-| README и команды | `README.md` | Чистый клон, mock API, MLflow | Основные команды проверены; восстановление v2 ограничено | [README](README.md) | частично |
+| README и команды | `README.md` | Чистый клон, mock API, полный MLflow restore | Восстановлены 8 runs, v1/v2, активный указатель; real-команды намеренно не исполнялись повторно | [README](README.md) | выполнено |
 | REPORT, все 15 пунктов | `REPORT.md` | Сверка §24 | Все 15 нумерованных пунктов | [REPORT](REPORT.md) | выполнено |
 | Анализ ошибок (1,5 балла) | Отчёты stage4 и v1 | Проверены случаи 08/10/11 | ≥2 конкретных ошибочных сценария | [REPORT §10](REPORT.md#10-разбор-ошибок) | выполнено |
 | Безопасность (1,5 балла) | Python checks, tests | SQL/prompt injection, доступ, HITL | Зафиксированные сценарии пройдены; абсолютная безопасность не доказана | [REPORT §12](REPORT.md#12-prompt-injection-и-доступ) | выполнено |
@@ -76,4 +76,4 @@
 
 ## Итоговые ограничения доказательств
 
-Для максимального балла по выбранному набору дополнительных функций реализация и тесты имеются, но оценку выставляет преподаватель. Нужны независимая человеческая выборочная проверка свободных ответов и отдельный закрытый eval для оценки обобщения. Скриншоты UI существуют локально, но не включены в Git до проверки содержимого и обезличивания. В клоне не восстанавливаются сырой real-диалог, Airflow runtime и активный Registry v2; последний запуск можно перепроверить по безопасному экспорту, но его MLflow/Registry восстановление требует дополнительного механизма или защищённой передачи локального хранилища.
+Из восьми прежних частичных пунктов пять закрыты: восстановление восьми MLflow runs, их безопасных артефактов, Registry v2, активного выпуска и проверенных команд README. Три остаются частичными: независимая человеческая оценка, визуально проверенные скриншоты в комплекте сдачи и невозможность восстановить исходный сырой ответ исторического A-112. Для максимального балла реализация выбранных дополнительных функций и тесты имеются, но оценку выставляет преподаватель. Отдельный закрытый eval для оценки обобщения не проводился. В клоне не восстанавливаются сырой real-диалог и Airflow runtime; это не препятствует восстановлению измеренных метрик и активного выпуска.

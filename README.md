@@ -171,9 +171,10 @@ GitHub Actions workflow находится в `.github/workflows/ci.yml`: он �
 MLflow 3.18.1 установлен в полном `requirements.txt`. Команды используют
 локальные `data/runtime/mlflow/mlflow.db` и `data/runtime/mlflow/artifacts/`;
 основная `data/shop.db` не затрагивается. Доступны один experiment
-`course_support_agent` и восемь локальных real-runs (Baseline и Improved в
-четырёх evaluation). Исходные результаты остаются локальными; обезличенный экспорт
-`eval/mlflow_history.json` включён в репозиторий. Для восстановления после
+`course_support_agent` и восемь real-runs (Baseline и Improved в
+четырёх evaluation). В Git находятся обезличенные экспорты
+`eval/mlflow_history.json`, `eval/final_evaluation_export.json` и карта
+исходных идентификаторов `eval/restore_provenance.json`. Для восстановления после
 чистого клонирования нужна полная Git-история (без `--depth`). Если локального
 окружения ещё нет, создайте его командой `conda create -p ./.conda-env
 python=3.12 -y`. Затем установите зависимости и выполните:
@@ -181,25 +182,31 @@ python=3.12 -y`. Затем установите зависимости и вы�
 ```bash
 ./.conda-env/bin/python -m pip install -r requirements.txt
 PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 init
-PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 import
-PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 register
-PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 verify
+PYTHON_DOTENV_DISABLED=1 MLFLOW_DISABLE_AGENT_HINT=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 restore-all
+PYTHON_DOTENV_DISABLED=1 MLFLOW_DISABLE_AGENT_HINT=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 verify-all
 PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 ui --port 5001
 ```
 
 Откройте `http://127.0.0.1:5001`, затем experiment `course_support_agent`
-и раздел Models → `course_support_agent`. На **исходной машине** активна version 2;
-**чистый клон восстановит лишь шесть первых runs и version 1**. Экспорт
-четвёртого запуска позволяет перепроверить 120 измерений, но нынешняя команда
-`import` ещё не восстанавливает из него run и Registry v2. Не представляйте
-version 1 как последний выпущенный кандидат. UI слушает только
-`127.0.0.1`; остановите его через `Ctrl+C`. Повторные `import` и `register`
-не создают дубликатов. Команда `export --raw-root artifacts/eval_results`
+и раздел Models → `course_support_agent` → Versions 1 и 2. `restore-all`
+восстанавливает **восемь** измеренных runs, обе версии Registry (`READY`) и
+локальный указатель `data/runtime/active_version.json` на Improved v2.
+`verify-all` проверяет метрики против экспортов, исходные Git-коммиты, связи
+run/Registry/указателя и загружает обе версии пакета в mock-режиме. Новые
+MLflow run ID отличаются от ID исходной машины; последние хранятся в теге
+`original_mlflow_run_id`. Исходные номера Registry записаны в теге
+`original_registry_version`. Это **восстановление сохранённого real-эксперимента,
+не новый real-запуск**. Повторный `restore-all` идемпотентен. При наличии
+другого активного указателя команда останавливается и не заменяет выбор
+оператора. Legacy-команды `import/register/verify` работают только с первыми
+тремя экспериментами и Registry v1; для полной истории используйте `*-all`.
+UI слушает только `127.0.0.1`; остановите его через `Ctrl+C`. Команда `export --raw-root artifacts/eval_results`
 нужна только на исходной машине при сознательном обновлении обезличенного
 экспорта; для обычного восстановления она не нужна. Подробные ID runs,
 метрики, происхождение версии и ограничения — в [отчёте этапа 6](eval/stage6_report.md).
 Пакет Registry проверяется офлайн в mock-режиме; веса внешней LLM в нём не
-хранятся. Выпуск в production этим этапом не выполняется.
+хранятся. Восстановленный указатель действует при следующем запуске FastAPI;
+повторного внешнего LLM-запроса не требуется.
 
 ## Pipeline и Apache Airflow (этап 7)
 
@@ -222,7 +229,7 @@ scripts/airflow_local.sh dags list-import-errors
 `.conda-env/bin/python`; Airflow не устанавливается в основной Docker-образ.
 На чистом клоне до запуска восстановите `data/shop.db` из `shop.sql` командой
 `./.conda-env/bin/python -m scripts.init_db --db data/shop.db`, затем
-инициализируйте MLflow командами предыдущего раздела. Исходная база при
+выполните `restore-all` из предыдущего раздела. Исходная база при
 работе pipeline открывается только для чтения; eval использует её временные копии.
 
 Каждый запуск получает уникальный `run_id` и каталог в `data/runtime/pipeline/`.
@@ -372,7 +379,7 @@ smoke-test механизм возвращает предыдущий указа
 | `ModuleNotFoundError` или другая версия Python | Запускайте именно `./.conda-env/bin/python`; установите `requirements.txt` в этом окружении. |
 | `data/shop.db` уже существует | Инициализатор по умолчанию бережёт файл. Для нового независимого клона создайте БД один раз; `--reset` используйте лишь для сознательного удаления тестовой копии. |
 | `LLM_API_KEY` отсутствует / timeout | Используйте mock для технической проверки; real требует ключ и доступный сервер преподавателя. Не публикуйте ключ. |
-| `active_version.json` не найден после клонирования | Это ожидаемо: runtime-указатель не коммитится. API может запуститься с явно выбранной версией, но это не восстановление локального выпуска Registry v2. |
+| `active_version.json` не найден после клонирования | Runtime-указатель не коммитится. Выполните `scripts.mlflow_stage6 restore-all`: команда проверит источники, восстановит Registry v2 и создаст указатель. |
 | Исторический MLflow import не работает | Нужна полная Git-история и Python/зависимости из README; shallow clone не содержит измеренных commits. |
 | Airflow не видит DAG или нет запусков | Проверьте `.airflow-env`, `scripts/airflow_local.sh dags list-import-errors`; локальная Airflow DB исключена из Git, прежние DAG runs не восстанавливаются. |
 | Ошибка Docker при чтении указателя | Контейнерному UID 10001 нужна читаемая read-only копия; не монтируйте весь проект или домашнюю папку. |
