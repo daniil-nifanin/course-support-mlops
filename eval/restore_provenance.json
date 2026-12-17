@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "history_sha256": "5888f36791e397b5cca7aadea64ddf0744f226179133769c2f2c4d50473873f7",
+  "final_export_sha256": "2784303d630d3aea8b4a6cc8e164b5ca17baaf51e02f68e68d760ca0ea83f750",
+  "original_run_ids": {
+    "pipeline:stage7-real-20261216-once:baseline": "066bb923ae49466f8cab0b5ebe9a0255",
+    "pipeline:stage7-real-20261216-once:improved": "985663c9301445e2bfac9a014dc489fb",
+    "real-20261215T161734Z-fed1d8:baseline": "f023a8b839174a99beb52645c8fa57ff",
+    "real-20261215T161734Z-fed1d8:improved_v1": "29d9b3df10c74516bc9f84ea04801c02",
+    "real-20261215T171837Z-12d3cb:baseline": "f37eb20500734df4a2d67ab440a2089b",
+    "real-20261215T171837Z-12d3cb:improved_v2": "34040b906f564a6ea08bc21d7cc11789",
+    "real-20261215T193155Z-3fb943:baseline": "be9165b4f1aa4716ae252a893cff90fa",
+    "real-20261215T193155Z-3fb943:improved_after_email_filter": "c672cfe271f549ec836c10e3b9c764c6"
+  },
+  "original_registry_versions": {
+    "2": {
+      "source_eval_id": "pipeline:stage7-real-20261216-once",
+      "run_id": "985663c9301445e2bfac9a014dc489fb",
+      "measured_commit": "7d4a4d1217b0c66f1c01ed0bf40e7b02185b0755",
+      "original_infrastructure_commit": "17df959fc8bf1210b06e276ed04212384615c380"
+    },
+    "1": {
+      "source_eval_id": "real-20261215T193155Z-3fb943",
+      "run_id": "c672cfe271f549ec836c10e3b9c764c6",
+      "measured_commit": "b61f5ca0f3f35a10b5710bfc330635a1a671895b",
+      "original_infrastructure_commit": "f56351637bdebd5fbabe4a8e6b391face1d3e76e"
+    }
+  },
+  "active_release": {
+    "release_id": "stage7-real-20261216-once",
+    "pipeline_mode": "real",
+    "source_eval_id": "pipeline:stage7-real-20261216-once",
+    "agent_version": "improved",
+    "registry_model": "course_support_agent",
+    "registry_version": 2,
+    "mlflow_run_id": "985663c9301445e2bfac9a014dc489fb",
+    "measured_git_commit": "7d4a4d1217b0c66f1c01ed0bf40e7b02185b0755",
+    "published_at": "2026-12-16T20:05:44.293919+00:00"
+  }
+}
