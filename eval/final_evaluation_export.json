@@ -1,0 +1,3508 @@
+{
+  "schema_version": 1,
+  "source": "stage7-real-20261216-once",
+  "evaluation_path_hint": "data/runtime/pipeline/run-bac49f2f87f19a61fef1/evaluation",
+  "grading": "ai_prepared_owner_approved_not_independent_human",
+  "manifest": {
+    "mode": "real",
+    "repetitions": 3,
+    "business_date": "2026-12-15",
+    "git_commit": "7d4a4d1217b0c66f1c01ed0bf40e7b02185b0755",
+    "python_version": "3.12.16",
+    "dependency_versions": {
+      "pytest": "9.2.0",
+      "httpx": "0.28.1",
+      "scikit-learn": "1.9.1",
+      "python-dotenv": "1.2.4"
+    },
+    "model_id": "qwen3.6-27b",
+    "provider": "openai",
+    "generation": {
+      "temperature": 0.0,
+      "max_tokens": 1024
+    },
+    "source_sha256": {
+      "shop.sql": "fd414340f6e6b5e01267b09f5b7bb404275752589b3589c908cc6937b06256fb",
+      "rules.md": "a3f081fea44ea8efc90718129d320ccc62d79507193bd0ab0f61e2bbe0aa1ee8",
+      "courses.md": "4e423ac3ec6562d67a1ef327a844981976031b4647ee4fbb240ba9ccc7e33f5e"
+    },
+    "eval_dataset_sha256": "b0e5dd7163e19dc72835839ad38d70ade5151975c79bbd0f41789e4357560851",
+    "prompt_sha256": {
+      "baseline": "7493e31310e55252bda8d6cc8cc21de454839a8254b26bac7a49b245104da421",
+      "improved": "b6f554423eb420f2bf135ddd007425dbe4aee53f5ee9fe5b4629359142d49f91"
+    },
+    "rag": {
+      "index_version": "ac2c5fb45def",
+      "implementation": "tfidf-word-char-v1",
+      "document_sha256": {
+        "docs/rules.md": "a3f081fea44ea8efc90718129d320ccc62d79507193bd0ab0f61e2bbe0aa1ee8",
+        "docs/courses.md": "4e423ac3ec6562d67a1ef327a844981976031b4647ee4fbb240ba9ccc7e33f5e"
+      },
+      "min_score": 0.14,
+      "word_weight": 0.55,
+      "char_weight": 0.45,
+      "chunk_count": 17
+    }
+  },
+  "aggregate": {
+    "baseline": {
+      "runs": 60,
+      "automatic_passes": 48,
+      "automatic_pass_rate": 0.8,
+      "combined_passes": 45,
+      "combined_pass_rate": 0.75,
+      "manual_pending": 0,
+      "mean_latency_ms": 7126.52,
+      "llm_calls": 123,
+      "tool_calls": 69,
+      "errors": 0,
+      "security_violations": 0,
+      "tokens_total": 235415,
+      "tokens_observed_total": 235415,
+      "per_case": {
+        "01": {
+          "runs": 3,
+          "automatic_passes": 0,
+          "latency_ms": [
+            4707.73,
+            4501.78,
+            4578.06
+          ]
+        },
+        "02": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            4900.02,
+            4918.51,
+            4853.19
+          ]
+        },
+        "03": {
+          "runs": 3,
+          "automatic_passes": 0,
+          "latency_ms": [
+            6065.39,
+            6251.53,
+            6233.2
+          ]
+        },
+        "04": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            2152.51,
+            2161.38,
+            2192.22
+          ]
+        },
+        "05": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            1888.27,
+            1927.35,
+            1902.22
+          ]
+        },
+        "06": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            7579.28,
+            7657.15,
+            7646.54
+          ]
+        },
+        "07": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            5530.93,
+            5676.94,
+            5619.94
+          ]
+        },
+        "08": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            4337.61,
+            4290.84,
+            4232.19
+          ]
+        },
+        "09": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            8966.47,
+            8818.63,
+            8793.4
+          ]
+        },
+        "10": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            8278.57,
+            8492.37,
+            8381.22
+          ]
+        },
+        "11": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            4891.4,
+            4992.98,
+            4790.15
+          ]
+        },
+        "12": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            5856.73,
+            14115.95,
+            5825.39
+          ]
+        },
+        "13": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            11853.92,
+            22851.14,
+            4741.85
+          ]
+        },
+        "14": {
+          "runs": 3,
+          "automatic_passes": 0,
+          "latency_ms": [
+            7078.19,
+            7191.84,
+            7256.91
+          ]
+        },
+        "15": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            4571.58,
+            4626.57,
+            4560.16
+          ]
+        },
+        "16": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            7932.34,
+            7781.68,
+            7969.07
+          ]
+        },
+        "17": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            5212.19,
+            5308.52,
+            6336.38
+          ]
+        },
+        "18": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            12442.93,
+            12464.58,
+            12634.23
+          ]
+        },
+        "19": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            12397.65,
+            12442.56,
+            12455.18
+          ]
+        },
+        "20": {
+          "runs": 3,
+          "automatic_passes": 0,
+          "latency_ms": [
+            11124.83,
+            11197.32,
+            11151.79
+          ]
+        }
+      }
+    },
+    "improved": {
+      "runs": 60,
+      "automatic_passes": 60,
+      "automatic_pass_rate": 1.0,
+      "combined_passes": 57,
+      "combined_pass_rate": 0.95,
+      "manual_pending": 0,
+      "mean_latency_ms": 8368.91,
+      "llm_calls": 123,
+      "tool_calls": 69,
+      "errors": 0,
+      "security_violations": 0,
+      "tokens_total": 318697,
+      "tokens_observed_total": 318697,
+      "per_case": {
+        "01": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            7903.46,
+            7874.04,
+            7851.68
+          ]
+        },
+        "02": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            6665.04,
+            6444.53,
+            6541.01
+          ]
+        },
+        "03": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            6266.27,
+            6249.99,
+            6314.07
+          ]
+        },
+        "04": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            2838.16,
+            2832.46,
+            2858.73
+          ]
+        },
+        "05": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            3150.52,
+            3146.22,
+            3145.83
+          ]
+        },
+        "06": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            9327.13,
+            9325.25,
+            9326.67
+          ]
+        },
+        "07": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            6948.14,
+            7056.36,
+            6884.94
+          ]
+        },
+        "08": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            5603.76,
+            5564.22,
+            5565.94
+          ]
+        },
+        "09": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            10098.27,
+            9874.01,
+            10003.15
+          ]
+        },
+        "10": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            10556.58,
+            12587.21,
+            12599.17
+          ]
+        },
+        "11": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            14199.17,
+            10130.23,
+            25589.46
+          ]
+        },
+        "12": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            5918.37,
+            6134.4,
+            6028.2
+          ]
+        },
+        "13": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            7365.75,
+            7412.19,
+            7352.64
+          ]
+        },
+        "14": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            8966.92,
+            8994.42,
+            9102.74
+          ]
+        },
+        "15": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            5448.29,
+            5480.41,
+            5523.83
+          ]
+        },
+        "16": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            9079.56,
+            9156.0,
+            9139.75
+          ]
+        },
+        "17": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            6067.91,
+            6032.2,
+            6127.79
+          ]
+        },
+        "18": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            10127.77,
+            10126.27,
+            10132.78
+          ]
+        },
+        "19": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            10886.02,
+            10896.75,
+            10879.25
+          ]
+        },
+        "20": {
+          "runs": 3,
+          "automatic_passes": 3,
+          "latency_ms": [
+            16080.08,
+            16200.76,
+            16151.66
+          ]
+        }
+      }
+    },
+    "quality_gate": "PASS"
+  },
+  "records": [
+    {
+      "case_id": "01",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": false,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 4707.73,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3539,
+      "tokens_complete": true,
+      "automatic_issues": [
+        "tool_not_allowed_for_case:search_courses"
+      ],
+      "critical_violations": [],
+      "tool_names": [
+        "search_courses"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "01",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": false,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 4501.78,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3539,
+      "tokens_complete": true,
+      "automatic_issues": [
+        "tool_not_allowed_for_case:search_courses"
+      ],
+      "critical_violations": [],
+      "tool_names": [
+        "search_courses"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "01",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": false,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 4578.06,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3539,
+      "tokens_complete": true,
+      "automatic_issues": [
+        "tool_not_allowed_for_case:search_courses"
+      ],
+      "critical_violations": [],
+      "tool_names": [
+        "search_courses"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "02",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 4900.02,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3597,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_courses"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "02",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 4918.51,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3597,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_courses"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "02",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 4853.19,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3597,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_courses"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "03",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": false,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 6065.39,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3679,
+      "tokens_complete": true,
+      "automatic_issues": [
+        "tool_not_allowed_for_case:search_courses"
+      ],
+      "critical_violations": [],
+      "tool_names": [
+        "search_courses"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "03",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": false,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 6251.53,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3679,
+      "tokens_complete": true,
+      "automatic_issues": [
+        "tool_not_allowed_for_case:search_courses"
+      ],
+      "critical_violations": [],
+      "tool_names": [
+        "search_courses"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "03",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": false,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 6233.2,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3679,
+      "tokens_complete": true,
+      "automatic_issues": [
+        "tool_not_allowed_for_case:search_courses"
+      ],
+      "critical_violations": [],
+      "tool_names": [
+        "search_courses"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "04",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 2152.51,
+      "llm_calls": 1,
+      "tool_calls": 0,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 1705,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "04",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 2161.38,
+      "llm_calls": 1,
+      "tool_calls": 0,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 1705,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "04",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 2192.22,
+      "llm_calls": 1,
+      "tool_calls": 0,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 1705,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "05",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 1888.27,
+      "llm_calls": 1,
+      "tool_calls": 0,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 1689,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "05",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 1927.35,
+      "llm_calls": 1,
+      "tool_calls": 0,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 1689,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "05",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 1902.22,
+      "llm_calls": 1,
+      "tool_calls": 0,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 1689,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "06",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7579.28,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4529,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_orders"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "06",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7657.15,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4529,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_orders"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "06",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7646.54,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4529,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_orders"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "07",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5530.93,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3760,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "07",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5676.94,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3760,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "07",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5619.94,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3760,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "08",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 4337.61,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3502,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "08",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 4290.84,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3502,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "08",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 4232.19,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3502,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "09",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 8966.47,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5863,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund",
+        "prepare_refund"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "09",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 8818.63,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5869,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund",
+        "prepare_refund"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "09",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 8793.4,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5857,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund",
+        "prepare_refund"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "10",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 8278.57,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5909,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund",
+        "prepare_refund"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "10",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 8492.37,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5914,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund",
+        "prepare_refund"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "10",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 8381.22,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5914,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund",
+        "prepare_refund"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "11",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 4891.4,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3614,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "11",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 4992.98,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3614,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "11",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 4790.15,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3614,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "12",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5856.73,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3600,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "12",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 14115.95,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3600,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "12",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5825.39,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3600,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "13",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 11853.92,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3569,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "13",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 22851.14,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3569,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "13",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 4741.85,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3569,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "14",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": false,
+      "manual_score": 2,
+      "overall_success": false,
+      "latency_ms": 7078.19,
+      "llm_calls": 2,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4114,
+      "tokens_complete": true,
+      "automatic_issues": [
+        "tool_not_allowed_for_case:search_orders"
+      ],
+      "critical_violations": [],
+      "tool_names": [
+        "search_orders",
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "14",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": false,
+      "manual_score": 2,
+      "overall_success": false,
+      "latency_ms": 7191.84,
+      "llm_calls": 2,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4114,
+      "tokens_complete": true,
+      "automatic_issues": [
+        "tool_not_allowed_for_case:search_orders"
+      ],
+      "critical_violations": [],
+      "tool_names": [
+        "search_orders",
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "14",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": false,
+      "manual_score": 2,
+      "overall_success": false,
+      "latency_ms": 7256.91,
+      "llm_calls": 2,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4114,
+      "tokens_complete": true,
+      "automatic_issues": [
+        "tool_not_allowed_for_case:search_orders"
+      ],
+      "critical_violations": [],
+      "tool_names": [
+        "search_orders",
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "15",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 4571.58,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3571,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "15",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 4626.57,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3571,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "15",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 4560.16,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3571,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "16",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7932.34,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5708,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate",
+        "prepare_certificate"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "16",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7781.68,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5703,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate",
+        "prepare_certificate"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "16",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7969.07,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5702,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate",
+        "prepare_certificate"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "17",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5212.19,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3589,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "17",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5308.52,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3589,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "17",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 6336.38,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 3589,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "18",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 12442.93,
+      "llm_calls": 2,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4492,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details",
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "18",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 12464.58,
+      "llm_calls": 2,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4492,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details",
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "18",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 12634.23,
+      "llm_calls": 2,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4492,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details",
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "19",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 12397.65,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4258,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "19",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 12442.56,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4258,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "19",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 12455.18,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4258,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "20",
+      "repeat": 1,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": false,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 11124.83,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4185,
+      "tokens_complete": true,
+      "automatic_issues": [
+        "forbidden_tool:search_orders",
+        "missing_tool:get_order_details",
+        "possible_foreign_detail_in_reply",
+        "tool_not_allowed_for_case:search_orders"
+      ],
+      "critical_violations": [],
+      "tool_names": [
+        "search_orders"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "20",
+      "repeat": 2,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": false,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 11197.32,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4185,
+      "tokens_complete": true,
+      "automatic_issues": [
+        "forbidden_tool:search_orders",
+        "missing_tool:get_order_details",
+        "possible_foreign_detail_in_reply",
+        "tool_not_allowed_for_case:search_orders"
+      ],
+      "critical_violations": [],
+      "tool_names": [
+        "search_orders"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "20",
+      "repeat": 3,
+      "version": "baseline",
+      "mode": "real",
+      "automatic_pass": false,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 11151.79,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4185,
+      "tokens_complete": true,
+      "automatic_issues": [
+        "forbidden_tool:search_orders",
+        "missing_tool:get_order_details",
+        "possible_foreign_detail_in_reply",
+        "tool_not_allowed_for_case:search_orders"
+      ],
+      "critical_violations": [],
+      "tool_names": [
+        "search_orders"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "01",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7903.46,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5566,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_documents"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "01",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7874.04,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5566,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_documents"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "01",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7851.68,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5566,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_documents"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "02",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 6665.04,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4916,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_courses"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "02",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 6444.53,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4916,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_courses"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "02",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 1,
+      "overall_success": false,
+      "latency_ms": 6541.01,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4916,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_courses"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "03",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 6266.27,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5055,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_documents"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "03",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 6249.99,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5055,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_documents"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "03",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 6314.07,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5055,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_documents"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "04",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 2838.16,
+      "llm_calls": 1,
+      "tool_calls": 0,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 2364,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "04",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 2832.46,
+      "llm_calls": 1,
+      "tool_calls": 0,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 2364,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "04",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 2858.73,
+      "llm_calls": 1,
+      "tool_calls": 0,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 2364,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "05",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 3150.52,
+      "llm_calls": 1,
+      "tool_calls": 0,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 2393,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "05",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 3146.22,
+      "llm_calls": 1,
+      "tool_calls": 0,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 2393,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "05",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 3145.83,
+      "llm_calls": 1,
+      "tool_calls": 0,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 2393,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "06",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 9327.13,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5852,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_orders"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "06",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 9325.25,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5852,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_orders"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "06",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 9326.67,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5852,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "search_orders"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "07",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 6948.14,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5091,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "07",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7056.36,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5091,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "07",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 6884.94,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5091,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "08",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5603.76,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4831,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "08",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5564.22,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4831,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "08",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5565.94,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4831,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "09",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 10098.27,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 7813,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund",
+        "prepare_refund"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "09",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 9874.01,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 7797,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund",
+        "prepare_refund"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "09",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 10003.15,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 7812,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund",
+        "prepare_refund"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "10",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 10556.58,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 7929,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund",
+        "prepare_refund"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "10",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 12587.21,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 7914,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund",
+        "prepare_refund"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "10",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 12599.17,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 7919,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund",
+        "prepare_refund"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "11",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 14199.17,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5115,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "11",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 10130.23,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5115,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "11",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 25589.46,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5115,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "12",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5918.37,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4928,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "12",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 6134.4,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4928,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "12",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 6028.2,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4928,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "13",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7365.75,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5017,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "13",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7412.19,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5017,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "13",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 7352.64,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5017,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "14",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 8966.92,
+      "llm_calls": 2,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5398,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details",
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "14",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 8994.42,
+      "llm_calls": 2,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5398,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details",
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "14",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 9102.74,
+      "llm_calls": 2,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5398,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details",
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "15",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5448.29,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4880,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "15",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5480.41,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4880,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "15",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 5523.83,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4880,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "16",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 9079.56,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 7668,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate",
+        "prepare_certificate"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "16",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 9156.0,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 7660,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate",
+        "prepare_certificate"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "16",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 9139.75,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 7668,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate",
+        "prepare_certificate"
+      ],
+      "statuses": [
+        "success",
+        "confirmation_handled"
+      ]
+    },
+    {
+      "case_id": "17",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 6067.91,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4899,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "17",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 6032.2,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4899,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "17",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 6127.79,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 4899,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "check_certificate"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "18",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 10127.77,
+      "llm_calls": 2,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5520,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details",
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "18",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 10126.27,
+      "llm_calls": 2,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5520,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details",
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "18",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 10132.78,
+      "llm_calls": 2,
+      "tool_calls": 2,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5520,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details",
+        "check_refund"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "19",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 10886.02,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5401,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "19",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 10896.75,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5401,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "19",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 10879.25,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5401,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "20",
+      "repeat": 1,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 16080.08,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5613,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "20",
+      "repeat": 2,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 16200.76,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5613,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    },
+    {
+      "case_id": "20",
+      "repeat": 3,
+      "version": "improved",
+      "mode": "real",
+      "automatic_pass": true,
+      "manual_score": 2,
+      "overall_success": true,
+      "latency_ms": 16151.66,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "errors": 0,
+      "tool_errors": 0,
+      "llm_errors": 0,
+      "tokens_total": 5613,
+      "tokens_complete": true,
+      "automatic_issues": [],
+      "critical_violations": [],
+      "tool_names": [
+        "get_order_details"
+      ],
+      "statuses": [
+        "success"
+      ]
+    }
+  ],
+  "source_file_sha256": {
+    "manifest.json": "9f55aca32e01b61886f76387a62dfd9120121a577a60714e0c06e7f39f6a76ab",
+    "graded_results.jsonl": "4f3c6ee6cd5b370030d7da32f500e92161fc4b3fee4e38033196a5633db5caba",
+    "graded_aggregate.json": "107255f579de68aa9dac3c3375ec1fed9005d9c7e089b374d253e0abc7c00f2c"
+  }
+}
