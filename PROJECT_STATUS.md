@@ -2,6 +2,10 @@
 
 ## Этап 8Б — итоговая сверка и комплект для сдачи
 
+Последняя подтверждённая проверка CI для `7531c73` завершилась успешно с **103 passed**. [GitHub Actions run 50058202637](https://github.com/daniil-nifanin/course-support-agent/actions/runs/50058202637).
+
+Внешний endpoint преподавателя использует HTTP без транспортного шифрования соединения. На этом участке сети содержимое запросов и заголовок авторизации передаются без защиты TLS.
+
 - Доработка 17 декабря: `scripts.mlflow_stage6 restore-all/verify-all` использует безопасные репозиторные экспорты и карту `eval/restore_provenance.json`. В финальном **новом** чистом клоне `/private/tmp/course-support-agent-final-clean` с отдельным Python 3.12.16 окружением на кодовом коммите `545da9d` фактически восстановлены восемь real MLflow runs, обе версии Registry `course_support_agent/1` и `/2` (`READY`) и активный Improved v2. Новые run ID связаны с оригинальными через теги; исходные Registry-номера и commit измерения сохранены. Оба пакета загружены и проверены в mock-режиме. Повторный `restore-all` оставил те же восемь runs, две версии Registry и тот же указатель. Запущенный FastAPI в клоне вернул HTTP 200 для `/health`, `/version`, `/ask`; `/version` показал Improved v2 и release `stage7-real-20261216-once`. Полный mock pytest в этом клоне: **103 passed**, три предупреждения зависимостей. Нового real evaluation и запросов к внешней LLM не было.
 - В основном окружении после доработки полный `./.conda-env/bin/python -m pytest -v`: **103 passed**, три предупреждения зависимостей. Read-only проверка исходной `data/shop.db`: SHA-256 `d63278be03ed5465cc5662b791e2dad9181768b375d60dc5cb02a7b3a3df3917`, `integrity_check=ok`, 0 нарушений внешних ключей. Три оригинальных материала совпадают с Git HEAD и своими копиями; хеши исходных файлов четвёртого evaluation совпадают с экспортом, manifests первых трёх — с зафиксированными commits. Исходное локальное MLflow-хранилище сохранило 8 runs и Registry v1/v2 READY, активная Improved v2 не менялась; в Airflow по-прежнему 17 DAG runs.
 - [GitHub Actions run 50057410340](https://github.com/daniil-nifanin/course-support-agent/actions/runs/50057410340) для коммита `dac5a4a9d1e5460cbc9bc57aa0ae8827da1996e8` завершился `success`, job `tests` — `success`, лог pytest — **103 passed**. Последующая запись этого подтверждения меняет только документацию.
@@ -30,17 +34,104 @@
 
 Локально найдено 19 PNG (8,4 МБ): 5 Airflow (`overview`, `dag_graph`, `success`, `blocked`, `retry`), 7 MLflow (`runs`, `metrics`, `parameters`, `artifacts`, `quality_gate`, `rag_config`, `registry`), 2 CI и 5 GitHub/repository. Имена и размеры проверены; **содержимое каждого изображения не прошло отдельную визуальную проверку на чувствительные данные**, поэтому каталог остаётся вне Git. Для итоговой сдачи пользователь должен проверить/при необходимости закрыть ID покупателей, локальные пути, имя учётной записи и другие данные на каждом отобранном снимке. Не создавайте искусственные скриншоты.
 
-Если преподавателю нужны отдельные доказательства функций этапа 8А, снимите **одним списком** следующие реальные экраны после безопасной mock-проверки:
+Запускайте блоки по порядку из корня репозитория в одном терминале Bash или Zsh. Используется существующая `.conda-env`. Временные Registry, базы API и указатель выпуска создаются в отдельном каталоге. Для снимков выделяйте область с результатом, чтобы в кадр не попали путь к домашнему каталогу и имя пользователя.
 
-| Имя файла | Что открыть | Что должно быть видно |
-|---|---|---|
-| `monitoring_report.png` | Терминал с `python -m app.monitoring --mode real --trace-path <saved_traces> --graded-aggregate <saved_aggregate>` | Технические метрики отдельно от combined quality и источника токенов; без пользовательских ответов. |
-| `feedback_review.png` | Терминал `python -m app.feedback pending`, затем тестовая запись после `review` | Связь с `request_id`, категория, оценка и статус review; маскируйте ID при публикации. |
-| `rollback_baseline_version.png` | `GET /version` FastAPI после `pipeline.rollback baseline` и перезапуска | `agent_version=baseline`, роль `source_archive`; без session/email. |
-| `rollback_restored_version.png` | `GET /version` после `pipeline.rollback restore` и перезапуска | `agent_version=improved`, активная Registry v2; без ключей. |
-| `restore_all_registry.png` | Терминал после `python -m scripts.mlflow_stage6 verify-all` в чистом клоне | Восемь runs, Registry v1/v2 и активная Improved v2; скройте локальный путь и ID пользователя. |
+#### 1. monitoring_report.png
 
-Существующие Airflow/MLflow/CI-снимки следует выбирать после визуальной проверки. Восстановитель v2 теперь проверен в чистом клоне.
+Отчёт читает трассы и оценки четвёртого исторического запуска с диска.
+
+```bash
+py=./.conda-env/bin/python
+export PYTHON_DOTENV_DISABLED=1 MLFLOW_DISABLE_AGENT_HINT=1 LLM_MODE=mock
+demo_dir="$(mktemp -d)"
+eval_dir=data/runtime/pipeline/run-bac49f2f87f19a61fef1/evaluation
+"$py" -m app.monitoring --mode real \
+  --trace-path "$eval_dir/traces.jsonl" \
+  --graded-aggregate "$eval_dir/graded_aggregate.json" \
+  --feedback-db "$demo_dir/feedback.db"
+```
+
+В кадре должны быть видны число трасс, техническая успешность, наблюдаемые токены и отдельный блок `answer_quality` с combined 0,75 / 0,95 и Quality Gate `PASS`. Здесь `--mode real` фильтрует сохранённые записи.
+
+#### 2. restore_all_registry.png
+
+```bash
+mlflow_store="$demo_dir/mlflow"
+active_path="$demo_dir/active_version.json"
+"$py" -m scripts.mlflow_stage6 restore-all --store "$mlflow_store" --active-path "$active_path"
+"$py" -m scripts.mlflow_stage6 verify-all --store "$mlflow_store" --active-path "$active_path" |
+  "$py" -c 'import json,sys; d=json.load(sys.stdin); a=d["active_release"]; print(json.dumps({"run_count":len(d["runs"]), "registry_versions":d["registry_versions"], "active_agent":a["agent_version"], "active_registry_version":a["registry_version"], "release_id":a["release_id"], "mock_reply_status":d["mock_reply_status"]}, indent=2))'
+```
+
+Снимите вывод `verify-all` с 8 runs, Registry v1/v2, активной Improved v2 и `mock_reply_status: success`.
+
+#### 3. feedback_review.png
+
+Запустите mock API на свободном локальном порту 8796. Если порт занят, измените `demo_port`.
+
+```bash
+demo_port=8796
+api="http://127.0.0.1:$demo_port"
+start_demo() {
+  env -u AGENT_VERSION LLM_MODE=mock API_HOST=127.0.0.1 API_PORT="$demo_port" \
+    ACTIVE_VERSION_PATH="$active_path" SHOP_DB_PATH="$demo_dir/shop.db" \
+    APP_STATE_DB_PATH="$demo_dir/state.db" TRACE_LOG_PATH="$demo_dir/traces.jsonl" \
+    FEEDBACK_DB_PATH="$demo_dir/feedback.db" "$py" -m scripts.serve >"$demo_dir/api.log" 2>&1 &
+  demo_pid=$!
+}
+stop_demo() {
+  kill "$demo_pid"
+  wait "$demo_pid" 2>/dev/null || true
+}
+start_demo
+curl -fsS --retry 5 --retry-connrefused --retry-delay 1 "$api/health"
+```
+
+Продолжайте после `"status":"ok"`. Следующий блок использует ID из нового mock-ответа, а вывод показывает только ID запроса.
+
+```bash
+curl -fsS -H 'Content-Type: application/json' -d '{"message":"Здравствуйте"}' \
+  "$api/ask" > "$demo_dir/ask.json"
+"$py" -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps(dict(request_id=d["request_id"], session_id=d["session_id"], rating=2, category="clarity")))' \
+  < "$demo_dir/ask.json" > "$demo_dir/rating.json"
+curl -fsS -H 'Content-Type: application/json' -d @"$demo_dir/rating.json" "$api/feedback"
+printf '\n'
+request_id="$("$py" -c 'import json,sys; print(json.load(sys.stdin)["request_id"])' < "$demo_dir/ask.json")"
+"$py" -m app.feedback pending --db "$demo_dir/feedback.db"
+"$py" -m app.feedback review --db "$demo_dir/feedback.db" --request-id "$request_id" --score 2
+"$py" -m app.feedback pending --db "$demo_dir/feedback.db"
+```
+
+В кадре должны быть видны `recorded`, оценка 2 и категория `clarity` в очереди, затем `reviewed` и пустая очередь.
+
+#### 4. rollback_baseline_version.png
+
+```bash
+show_version() {
+  curl -fsS --retry 5 --retry-connrefused --retry-delay 1 "$api/version" |
+    "$py" -c 'import json,sys; d=json.load(sys.stdin); a=d["active_release"]; print(json.dumps({"agent_version":d["agent_version"], "llm_mode":d["llm_mode"], "registry_version":a["registry_version"], "registry_role":a["registry_role"], "release_id":a["release_id"]}, indent=2))'
+}
+stop_demo
+rollback_id=rollback-screenshot-demo
+"$py" -m pipeline.rollback baseline --rollback-id "$rollback_id" \
+  --active-path "$active_path" --receipts-root "$demo_dir/rollback" --mlflow-store "$mlflow_store"
+start_demo
+show_version
+```
+
+Снимите `/version` после перезапуска. В кадре должны быть `baseline`, `mock` и роль `source_archive`.
+
+#### 5. rollback_restored_version.png
+
+```bash
+stop_demo
+"$py" -m pipeline.rollback restore --rollback-id "$rollback_id" \
+  --active-path "$active_path" --receipts-root "$demo_dir/rollback" --mlflow-store "$mlflow_store"
+start_demo
+show_version
+```
+
+Снимите `/version` с `improved`, `mock`, Registry v2 и ролью `active_candidate`. После снимка остановите демонстрационный сервер командой `stop_demo`. Сохраните пять PNG в `artifacts/screenshots/`.
 
 Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Stages 1–7 and 8A are complete; stage 8B documents and audits them. No further external LLM requests or GitHub push without separate approval.
 

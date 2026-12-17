@@ -51,6 +51,8 @@ PYTHON_DOTENV_DISABLED=1 LLM_MODE=mock ./.conda-env/bin/python -m pytest -v
 
 ## Локальный запуск и тесты
 
+Актуальный результат — **103 теста** локально и в CI для коммита `7531c73`. [GitHub Actions run 50058202637](https://github.com/daniil-nifanin/course-support-agent/actions/runs/50058202637).
+
 Нужен Python 3.12. В существующем окружении проекта:
 
 ```bash
@@ -96,7 +98,9 @@ Python-библиотеки. Для воспроизводимости пере�
 повторной сборки и запуска в mock-режиме:
 
 ```bash
-docker build --build-arg APP_GIT_COMMIT=0ae840e99dcc871b0c0c99ed104e9e183fe27e7d -t course-support-agent:stage8a-0ae840e .
+build_commit="$(git rev-parse HEAD)"
+image="course-support-agent:$(git rev-parse --short "$build_commit")"
+git archive "$build_commit" | docker build --build-arg "APP_GIT_COMMIT=$build_commit" -t "$image" -
 # Указатель выпуска содержит метаданные без секретов. Контейнерному UID
 # нужен доступ на чтение; не монтируйте весь каталог проекта.
 cp data/runtime/active_version.json data/runtime/docker-active-version.json
@@ -108,7 +112,7 @@ docker run --name course-agent-smoke --rm \
   --tmpfs /tmp:rw,noexec,nosuid,size=64m \
   --tmpfs /state:rw,noexec,nosuid,size=64m,uid=10001,gid=10001 \
   --mount type=bind,src="$(pwd)/data/runtime/docker-active-version.json",dst=/release/active_version.json,readonly \
-  --env LLM_MODE=mock course-support-agent:stage8a-0ae840e
+  --env LLM_MODE=mock "$image"
 ```
 
 Во втором терминале выполните три `curl`-команды выше, заменив порт `8000`
@@ -387,6 +391,8 @@ smoke-test механизм возвращает предыдущий указа
 | Airflow не видит DAG или нет запусков | Проверьте `.airflow-env`, `scripts/airflow_local.sh dags list-import-errors`; локальная Airflow DB исключена из Git, прежние DAG runs не восстанавливаются. |
 | Ошибка Docker при чтении указателя | Контейнерному UID 10001 нужна читаемая read-only копия; не монтируйте весь проект или домашнюю папку. |
 | Monitoring показывает ноль токенов в mock | Mock не выдаёт реальную статистику usage; считайте качество только по real eval. |
+
+Внешний endpoint преподавателя использует HTTP без транспортного шифрования соединения. На этом участке сети содержимое запросов и заголовок авторизации передаются без защиты TLS.
 
 Технический успех API и ноль обнаруженных нарушений не доказывают точность
 свободного ответа или абсолютную безопасность. Email не является проверкой

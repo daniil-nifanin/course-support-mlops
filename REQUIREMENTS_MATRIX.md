@@ -26,8 +26,8 @@
 | Повтор без порчи артефактов | `pipeline/lifecycle.py` | Replay C/D | Разные run ID, runs/Registry без дубликатов | [stage7](eval/stage7_report.md) | выполнено |
 | FastAPI `/ask`, `/health`, `/version` | `app/api.py`, `scripts/serve.py` | HTTP mock и чистый клон | Все 3 маршрута HTTP 200 | [README](README.md) | выполнено |
 | Docker и smoke-test | `Dockerfile`, `.dockerignore` | Реальная сборка и запуск | UID 10001, read-only, loopback, 4 маршрута HTTP 200 | [stage8a](eval/stage8a_report.md) | выполнено |
-| Unit/integration/security tests | `tests/` | `pytest -v` локально и в клоне | 98 passed | [CI](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49903484129) | выполнено |
-| GitHub Actions CI | `.github/workflows/ci.yml` | Фактический run для `d87f3b7` | `success`, mock без ключа | [run 49903484129](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49903484129) | выполнено |
+| Unit/integration/security tests | `tests/` | `pytest -v` локально и в клоне | 103 passed | [CI](https://github.com/daniil-nifanin/course-support-agent/actions/runs/50058202637) | выполнено |
+| GitHub Actions CI | `.github/workflows/ci.yml` | Фактический run для `7531c73` | `success`, 103 passed, mock без ключа | [run 50058202637](https://github.com/daniil-nifanin/course-support-agent/actions/runs/50058202637) | выполнено |
 | Monitoring, токены, ресурсы | `app/monitoring.py` | Контролируемые сигналы и historical traces | Технические и quality метрики разделены; CPU/RSS точечные | [stage8a](eval/stage8a_report.md) | выполнено |
 | Feedback и ручной разбор | `app/feedback.py`, `/feedback` | Mock API, review CLI | Оценка связана с trace и сессией | [stage8a](eval/stage8a_report.md) | выполнено |
 | Rollback | `pipeline/rollback.py` | Два перезапуска FastAPI | Improved v2 → Baseline → Improved v2 | [stage8a](eval/stage8a_report.md) | выполнено |
@@ -75,5 +75,7 @@
 | Защита A-112 в сыром ответе real | Output filter + mock regression | Экспорт очищен; raw reply не сохранён | В историческом real сырой ответ не восстановим | [stage4](eval/stage4_report.md) | частично |
 
 ## Итоговые ограничения доказательств
+
+Внешний endpoint преподавателя использует HTTP без транспортного шифрования соединения. На этом участке сети содержимое запросов и заголовок авторизации передаются без защиты TLS.
 
 Из восьми прежних частичных пунктов пять закрыты: восстановление восьми MLflow runs, их безопасных артефактов, Registry v2, активного выпуска и проверенных команд README. Три остаются частичными: независимая человеческая оценка, визуально проверенные скриншоты в комплекте сдачи и невозможность восстановить исходный сырой ответ исторического A-112. Для максимального балла реализация выбранных дополнительных функций и тесты имеются, но оценку выставляет преподаватель. Отдельный закрытый eval для оценки обобщения не проводился. В клоне не восстанавливаются сырой real-диалог и Airflow runtime; это не препятствует восстановлению измеренных метрик и активного выпуска.
