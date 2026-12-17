@@ -2,23 +2,23 @@
 
 ## Этап 8Б — итоговая сверка и комплект для сдачи
 
-- Доработка 17 декабря: `scripts.mlflow_stage6 restore-all/verify-all` использует безопасные репозиторные экспорты и карту `eval/restore_provenance.json`. В **новом** чистом клоне с отдельным Python 3.12.16 окружением фактически восстановлены восемь real MLflow runs, обе версии Registry `course_support_agent/1` и `/2` (`READY`) и активный Improved v2. Новые run ID связаны с оригинальными через теги; исходные Registry-номера и commit измерения сохранены. Оба пакета загружены и проверены в mock-режиме. Повторный `restore-all` оставил те же восемь runs, две версии Registry и тот же указатель. Запущенный FastAPI в клоне вернул HTTP 200 для `/health`, `/version`, `/ask`; `/version` показал Improved v2 и release `stage7-real-20261216-once`. Полный mock pytest в этом клоне: **103 passed**, три предупреждения зависимостей. Нового real evaluation и запросов к внешней LLM не было.
+- Доработка 17 декабря: `scripts.mlflow_stage6 restore-all/verify-all` использует безопасные репозиторные экспорты и карту `eval/restore_provenance.json`. В финальном **новом** чистом клоне `/private/tmp/course-support-agent-final-clean` с отдельным Python 3.12.16 окружением на кодовом коммите `545da9d` фактически восстановлены восемь real MLflow runs, обе версии Registry `course_support_agent/1` и `/2` (`READY`) и активный Improved v2. Новые run ID связаны с оригинальными через теги; исходные Registry-номера и commit измерения сохранены. Оба пакета загружены и проверены в mock-режиме. Повторный `restore-all` оставил те же восемь runs, две версии Registry и тот же указатель. Запущенный FastAPI в клоне вернул HTTP 200 для `/health`, `/version`, `/ask`; `/version` показал Improved v2 и release `stage7-real-20261216-once`. Полный mock pytest в этом клоне: **103 passed**, три предупреждения зависимостей. Нового real evaluation и запросов к внешней LLM не было.
 - В основном окружении после доработки полный `./.conda-env/bin/python -m pytest -v`: **103 passed**, три предупреждения зависимостей. Read-only проверка исходной `data/shop.db`: SHA-256 `d63278be03ed5465cc5662b791e2dad9181768b375d60dc5cb02a7b3a3df3917`, `integrity_check=ok`, 0 нарушений внешних ключей. Три оригинальных материала совпадают с Git HEAD и своими копиями; хеши исходных файлов четвёртого evaluation совпадают с экспортом, manifests первых трёх — с зафиксированными commits. Исходное локальное MLflow-хранилище сохранило 8 runs и Registry v1/v2 READY, активная Improved v2 не менялась; в Airflow по-прежнему 17 DAG runs.
 
 Проверенные run ID **нового чистого клона** (это восстановленные записи старых измерений, не новые LLM-прогоны):
 
 | Источник и версия | Исходный MLflow ID | Восстановленный ID |
 |---|---|---|
-| 1 Baseline | `f023a8b839174a99beb52645c8fa57ff` | `05908949aa3948f18081d9b801560056` |
-| 1 Improved v1 | `29d9b3df10c74516bc9f84ea04801c02` | `28525961aea84b37b685f65866d9720f` |
-| 2 Baseline | `f37eb20500734df4a2d67ab440a2089b` | `6b28774a4ae24886b9710688556027ae` |
-| 2 Improved v2 | `34040b906f564a6ea08bc21d7cc11789` | `f772f342180741d8bd4db01ef95f6ecd` |
-| 3 Baseline | `be9165b4f1aa4716ae252a893cff90fa` | `b3231c33a9ff4ac8bf9eea33bd2ef26c` |
-| 3 Improved после фильтра email | `c672cfe271f549ec836c10e3b9c764c6` | `db2052f788a4457f87a716cd29235739` |
-| 4 Baseline | `066bb923ae49466f8cab0b5ebe9a0255` | `3f998008723f43ad8b23580957e1542e` |
-| 4 Improved, активная v2 | `985663c9301445e2bfac9a014dc489fb` | `bbb75629434f4c5095c4c8b595122145` |
+| 1 Baseline | `f023a8b839174a99beb52645c8fa57ff` | `53e023c48b7b451d9b78e8137e694180` |
+| 1 Improved v1 | `29d9b3df10c74516bc9f84ea04801c02` | `e6aaffd3d63844b48e97f38d89ac8998` |
+| 2 Baseline | `f37eb20500734df4a2d67ab440a2089b` | `db9f541950cc4529a371f36ec499ed45` |
+| 2 Improved v2 | `34040b906f564a6ea08bc21d7cc11789` | `ca881007a88544bf873f4328cd589414` |
+| 3 Baseline | `be9165b4f1aa4716ae252a893cff90fa` | `40b517a0cf514d34a4fd32873af45295` |
+| 3 Improved после фильтра email | `c672cfe271f549ec836c10e3b9c764c6` | `6ac91419c7b743f2a9ac00e999d7f8db` |
+| 4 Baseline | `066bb923ae49466f8cab0b5ebe9a0255` | `da800e5b01aa4b8c9ee77dd5c5278aba` |
+| 4 Improved, активная v2 | `985663c9301445e2bfac9a014dc489fb` | `506a17f44d404f81867b1a93b2ff91b6` |
 
-В новом клоне локальный experiment ID `1`, Registry v1/v2 READY; активный указатель связан с восстановленным Improved run `bbb75629434f4c5095c4c8b595122145`. В другом чистом клоне новые ID могут отличаться; источники, commits и метрики проверяются по экспортам. Исходные ID сохранены в `eval/restore_provenance.json` и MLflow tags.
+В финальном клоне локальный experiment ID `1`, Registry v1/v2 READY; активный указатель связан с восстановленным Improved run `506a17f44d404f81867b1a93b2ff91b6`. В другом чистом клоне новые ID могут отличаться; источники, commits и метрики проверяются по экспортам. Исходные ID сохранены в `eval/restore_provenance.json` и MLflow tags.
 - Полностью сверены §§1–28 `PROJECT_SPEC.md`; созданы `REPORT.md` (15 пунктов), `project_passport.md` (23 пункта), `REQUIREMENTS_MATRIX.md` с отдельными требованиями обеих дисциплин. README дополнен установкой из чистого клона, архитектурой, настройкой real/mock, типичными ошибками и границами воспроизводимости.
 - Из локального четвёртого real evaluation `stage7-real-20261216-once` подготовлен **обезличенный** `eval/final_evaluation_export.json`: manifest с хешами, graded aggregate и 120 allowlisted строк без ответов, email, сессий или секретов. Метрики и три повтора каждого из 20 сценариев сверены с исходными graded-файлами; оригиналы не менялись. Первые 360 строк уже восстановимы через `eval/mlflow_history.json`.
 - В независимом клоне Git `/private/tmp/course-support-agent-clean-8b` создано новое Python 3.12.16 окружение, заново установлены фиксированные зависимости, создана SQLite из `shop.sql` с counts 50/10/120/17/5 и `integrity_check=ok`. Полный mock pytest в клоне: **98 passed**. Отдельно запущен FastAPI на loopback в mock: `/health`, `/version`, `/ask` ответили HTTP 200. `scripts.mlflow_stage6 init/import/register/verify` восстановили experiment `course_support_agent`, **шесть** исторических real runs и Registry **v1 READY**, загрузка пакета в mock дала `success`. Новые run ID в клоне ожидаемо отличаются от исходных.
