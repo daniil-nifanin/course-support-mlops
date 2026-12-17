@@ -72,7 +72,7 @@ FastAPI: `POST /ask`, `GET /health`, `GET /version`; дополнительны�
 
 ## 18. Тесты и CI
 
-После добавления восстановителя в новом чистом клоне прошли **103** mock-теста. Предыдущий [GitHub Actions run 50044763554](https://github.com/daniil-nifanin/course-support-agent/actions/runs/50044763554) для `2a4d2f0` завершился `success` с 98 тестами; CI для нового кода проверяется после согласованного push. Тесты проверяют бизнес-правила, доступ, безопасность, API, RAG, eval, MLflow, pipeline, monitoring, feedback, rollback и восстановление.
+После добавления восстановителя в новом чистом клоне прошли **103** mock-теста. [GitHub Actions run 50057410340](https://github.com/daniil-nifanin/course-support-agent/actions/runs/50057410340) для `dac5a4a` завершился `success`; лог pytest подтвердил **103 passed**. CI использует mock без API-ключа. Тесты проверяют бизнес-правила, доступ, безопасность, API, RAG, eval, MLflow, pipeline, monitoring, feedback, rollback и восстановление.
 
 ## 19. Мониторинг
 

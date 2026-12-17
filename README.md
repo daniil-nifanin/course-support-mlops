@@ -371,6 +371,9 @@ smoke-test механизм возвращает предыдущий указа
 [отчёте этапа 8А](eval/stage8a_report.md).
 [GitHub Actions CI](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49902601802)
 проверил commit `bdbf878`: все шаги успешны, **98 тестов прошли**.
+После добавления восстановления восьми MLflow runs
+[GitHub Actions run 50057410340](https://github.com/daniil-nifanin/course-support-agent/actions/runs/50057410340)
+проверил commit `dac5a4a`: job `tests` успешно завершена, **103 passed**.
 
 ## Типичные ошибки и пределы воспроизводимости
 
