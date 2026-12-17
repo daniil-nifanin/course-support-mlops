@@ -103,8 +103,8 @@ def load_final_export(path: Path = FINAL_EXPORT, *, provenance_path: Path = PROV
     calculated = aggregate(records)
     for version in ("baseline", "improved"):
         for key, value in calculated[version].items():
-            # Observed usage is retained in the original aggregate; the safe
-            # record allowlist contains total usage, not observed subtotals.
+            # Фактически учтённое число токенов хранится в исходном агрегате.
+            # В список разрешённых полей записи входит только общий расход.
             if key != "tokens_observed_total" and raw["aggregate"][version].get(key) != value:
                 raise ValueError(f"Final aggregate mismatch: {version}.{key}")
     if quality_gate(records) != "PASS":
@@ -129,8 +129,8 @@ def load_final_export(path: Path = FINAL_EXPORT, *, provenance_path: Path = PROV
         "manifest.json", "graded_results.jsonl", "graded_aggregate.json", "traces.jsonl"
     } or any(not re.fullmatch(r"[0-9a-f]{64}", h) for h in raw["source_file_sha256"].values()):
         raise ValueError("Invalid original evaluation file hashes")
-    # On the source machine, also verify the recorded file hashes. The clean
-    # clone has only this allowlisted export, which Git preserves verbatim.
+    # На исходной машине дополнительно сверяем хеши файлов.
+    # В чистом клоне доступен только этот экспорт, который Git хранит побайтно.
     local = PROJECT_ROOT / raw["evaluation_path_hint"]
     if local.is_dir():
         for name, expected in raw["source_file_sha256"].items():
@@ -167,8 +167,8 @@ def import_final(store: Path = DEFAULT_STORE, *, final_export: Path = FINAL_EXPO
         key = f"{FINAL_SOURCE}:{version}"
         found = client.search_runs([experiment_id], filter_string=f"tags.source_key = '{key}'")
         if not found:
-            # The original measured store predates source_key for pipeline
-            # runs. Recognize it rather than creating a duplicate.
+            # В исходном хранилище запуски pipeline ещё не имели тега source_key.
+            # Ищем их по старому тегу, чтобы избежать дубликатов.
             found = [r for r in client.search_runs([experiment_id], filter_string=(
                 "tags.pipeline_run_id = 'stage7-real-20261216-once'"
             )) if r.data.params.get("version") == version]
@@ -254,7 +254,7 @@ def restore_all(store: Path = DEFAULT_STORE, *, active_path: Path = DEFAULT_ACTI
         previous = _read(path) if path.is_file() else None
         if previous is not None:
             if previous != release:
-                # Never replace a release currently selected by an operator.
+                # Сохраняем выпуск, который выбрал оператор.
                 if not (previous == original_active and second.run_id == original_active["mlflow_run_id"]):
                     raise ValueError("Existing active release differs from restored candidate")
             else:

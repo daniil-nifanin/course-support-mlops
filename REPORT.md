@@ -1,6 +1,6 @@
 # AI Course Support Agent — отчёт по дисциплине «Разработка ИИ-агентов»
 
-Данные проверены 17 декабря 2026 года. Источник требований — [PROJECT_SPEC.md](PROJECT_SPEC.md), методика — [rubric.md](eval/rubric.md). Четыре настоящих эксперимента дали **480 прогонов**. Исходные ответы и локальные базы не публикуются; обезличенные результаты первых трёх экспериментов находятся в [mlflow_history.json](eval/mlflow_history.json), четвёртого — в [final_evaluation_export.json](eval/final_evaluation_export.json).
+Данные проверены 17 декабря 2026 года. Требования по дисциплине и доказательства собраны в [матрице соответствия](REQUIREMENTS_MATRIX.md). Методика оценки описана в [rubric.md](eval/rubric.md). Четыре настоящих эксперимента дали **480 прогонов**. Исходные ответы и локальные базы не публикуются; обезличенные результаты первых трёх экспериментов находятся в [mlflow_history.json](eval/mlflow_history.json), четвёртого — в [final_evaluation_export.json](eval/final_evaluation_export.json).
 
 ## 1. Постановка задачи
 

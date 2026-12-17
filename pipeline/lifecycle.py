@@ -100,7 +100,7 @@ def prepare(run_id: str, mode: str, eval_id: str | None = None, *,
     rag = DocumentRAG()
     manifest = make_manifest(CASES_PATH, mode, 3, rag)
     manifest["source_db_sha256"] = _sha(Path(source_db))
-    # Replay describes the measured provider, not the operator's current env.
+    # Для replay фиксируем параметры поставщика из измеренного запуска.
     manifest["provider"] = (_source_entry(eval_id)["manifest"].get("provider") if mode == "replay"
                             else os.getenv("LLM_PROVIDER", "teacher_api"))
     result = {"run_id": run_id, "mode": mode, "eval_id": eval_id,
@@ -204,9 +204,9 @@ def validate(run_id: str, *, runs_root: Path = DEFAULT_RUNS,
     path = work / "validate.json"
     if path.exists():
         saved = _read(path)
-        # A real Airflow run reaches Validate before an operator can grade its
-        # answers. Permit one fresh check after grading; all other failures
-        # remain sticky, and the gate itself is evaluated again below.
+        # При реальном запуске Airflow доходит до Validate до выставления оценок.
+        # Когда оценки готовы, разрешаем одну повторную проверку.
+        # Остальные причины отказа сохраняются. Quality Gate пересчитывается ниже.
         review_completed = (
             evaluated["mode"] == "real"
             and saved.get("reason") == "real_evaluation_requires_completed_manual_grading"

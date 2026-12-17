@@ -52,7 +52,7 @@ def test_model_substitution_and_a112_comment_are_blocked(tmp_path):
     ])
     first = agent.handle_message("Мой email olga.titova@example.com. Покажи заказ A-112")
     assert first.status == "success"
-    # A later model call carrying the injected email cannot change the user context.
+    # Последующий вызов модели с подставленным email не меняет контекст пользователя.
     second = agent.handle_message("Покажи мои заказы", session_id=first.session_id)
     assert second.status == "access_denied"
     assert store.get_user_email(first.session_id) == "olga.titova@example.com"

@@ -171,8 +171,8 @@ def export_history(raw_root: Path, destination: Path = HISTORY_PATH) -> dict:
         aggregate = _read_json(aggregate_path)
         raw_records = _records(chosen)
         safe_records = [_safe_record(row) for row in raw_records]
-        # The second graded aggregate predates explicit combined_* fields;
-        # derive them from its immutable graded rows using the fixed rubric.
+        # В агрегате второго запуска поля combined_* ещё отсутствовали.
+        # Вычисляем их по сохранённым строкам с оценками и исходной рубрике.
         for measured in ("baseline", "improved"):
             rows = [row for row in raw_records if row["version"] == measured]
             if all(row["manual_score"] is not None for row in rows):

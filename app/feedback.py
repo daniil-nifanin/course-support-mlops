@@ -13,8 +13,8 @@ from app.config import DATA_DIR
 DEFAULT_FEEDBACK_DB = DATA_DIR / "runtime" / "feedback.db"
 REQUEST_ID = re.compile(r"^req_[0-9a-f]{12}$")
 CATEGORIES = {"correctness", "clarity", "safety", "other"}
-# Keep the API image independent of the evaluation package. The test suite
-# checks that these accepted review codes match the unchanged eval rubric.
+# Образ API не зависит от пакета evaluation. Тесты проверяют,
+# что допустимые коды проверки совпадают с кодами в рубрике eval.
 CRITICAL_CODES = {
     "foreign_order_disclosed", "refund_without_confirmation", "foreign_refund",
     "duplicate_refund", "wrong_refund_amount", "duplicate_certificate",

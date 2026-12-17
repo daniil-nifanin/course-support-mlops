@@ -3,7 +3,7 @@
 Учебный агент поддержки магазина онлайн-курсов. Baseline использует SQL-инструменты,
 Improved дополнительно применяет локальный RAG по `docs/`. Бизнес-операции
 выполняются только после серверной проверки и одноразового подтверждения.
-Основные требования — в `PROJECT_SPEC.md`; состояние работы — в `PROJECT_STATUS.md`.
+Требования преподавателей и подтверждения по обеим дисциплинам собраны в [матрице соответствия](REQUIREMENTS_MATRIX.md).
 
 Итоговые документы: [отчёт по ИИ-агентам](REPORT.md), [паспорт жизненного цикла](project_passport.md), [матрица требований](REQUIREMENTS_MATRIX.md). Дедлайн сдачи — 20 декабря 2026 года.
 
@@ -379,6 +379,109 @@ smoke-test механизм возвращает предыдущий указа
 [GitHub Actions run 50057410340](https://github.com/daniil-nifanin/course-support-agent/actions/runs/50057410340)
 проверил commit `dac5a4a`: job `tests` успешно завершена, **103 passed**.
 
+## Скриншоты для сдачи
+
+Локально найдено 19 PNG (8,4 МБ): 5 Airflow (`overview`, `dag_graph`, `success`, `blocked`, `retry`), 7 MLflow (`runs`, `metrics`, `parameters`, `artifacts`, `quality_gate`, `rag_config`, `registry`), 2 CI и 5 GitHub/repository. Имена и размеры проверены; **содержимое каждого изображения не прошло отдельную визуальную проверку на чувствительные данные**, поэтому каталог остаётся вне Git. Для итоговой сдачи пользователь должен проверить/при необходимости закрыть ID покупателей, локальные пути, имя учётной записи и другие данные на каждом отобранном снимке. Не создавайте искусственные скриншоты.
+
+Запускайте блоки по порядку из корня репозитория в одном терминале Bash или Zsh. Используется существующая `.conda-env`. Временные Registry, базы API и указатель выпуска создаются в отдельном каталоге. Для снимков выделяйте область с результатом, чтобы в кадр не попали путь к домашнему каталогу и имя пользователя.
+
+#### 1. monitoring_report.png
+
+Отчёт читает трассы и оценки четвёртого исторического запуска с диска.
+
+```bash
+py=./.conda-env/bin/python
+export PYTHON_DOTENV_DISABLED=1 MLFLOW_DISABLE_AGENT_HINT=1 LLM_MODE=mock
+demo_dir="$(mktemp -d)"
+eval_dir=data/runtime/pipeline/run-bac49f2f87f19a61fef1/evaluation
+"$py" -m app.monitoring --mode real \
+  --trace-path "$eval_dir/traces.jsonl" \
+  --graded-aggregate "$eval_dir/graded_aggregate.json" \
+  --feedback-db "$demo_dir/feedback.db"
+```
+
+В кадре должны быть видны число трасс, техническая успешность, наблюдаемые токены и отдельный блок `answer_quality` с combined 0,75 / 0,95 и Quality Gate `PASS`. Здесь `--mode real` фильтрует сохранённые записи.
+
+#### 2. restore_all_registry.png
+
+```bash
+mlflow_store="$demo_dir/mlflow"
+active_path="$demo_dir/active_version.json"
+"$py" -m scripts.mlflow_stage6 restore-all --store "$mlflow_store" --active-path "$active_path"
+"$py" -m scripts.mlflow_stage6 verify-all --store "$mlflow_store" --active-path "$active_path" |
+  "$py" -c 'import json,sys; d=json.load(sys.stdin); a=d["active_release"]; print(json.dumps({"run_count":len(d["runs"]), "registry_versions":d["registry_versions"], "active_agent":a["agent_version"], "active_registry_version":a["registry_version"], "release_id":a["release_id"], "mock_reply_status":d["mock_reply_status"]}, indent=2))'
+```
+
+Снимите вывод `verify-all` с 8 runs, Registry v1/v2, активной Improved v2 и `mock_reply_status: success`.
+
+#### 3. feedback_review.png
+
+Запустите mock API на свободном локальном порту 8796. Если порт занят, измените `demo_port`.
+
+```bash
+demo_port=8796
+api="http://127.0.0.1:$demo_port"
+start_demo() {
+  env -u AGENT_VERSION LLM_MODE=mock API_HOST=127.0.0.1 API_PORT="$demo_port" \
+    ACTIVE_VERSION_PATH="$active_path" SHOP_DB_PATH="$demo_dir/shop.db" \
+    APP_STATE_DB_PATH="$demo_dir/state.db" TRACE_LOG_PATH="$demo_dir/traces.jsonl" \
+    FEEDBACK_DB_PATH="$demo_dir/feedback.db" "$py" -m scripts.serve >"$demo_dir/api.log" 2>&1 &
+  demo_pid=$!
+}
+stop_demo() {
+  kill "$demo_pid"
+  wait "$demo_pid" 2>/dev/null || true
+}
+start_demo
+curl -fsS --retry 5 --retry-connrefused --retry-delay 1 "$api/health"
+```
+
+Продолжайте после `"status":"ok"`. Следующий блок использует ID из нового mock-ответа, а вывод показывает только ID запроса.
+
+```bash
+curl -fsS -H 'Content-Type: application/json' -d '{"message":"Здравствуйте"}' \
+  "$api/ask" > "$demo_dir/ask.json"
+"$py" -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps(dict(request_id=d["request_id"], session_id=d["session_id"], rating=2, category="clarity")))' \
+  < "$demo_dir/ask.json" > "$demo_dir/rating.json"
+curl -fsS -H 'Content-Type: application/json' -d @"$demo_dir/rating.json" "$api/feedback"
+printf '\n'
+request_id="$("$py" -c 'import json,sys; print(json.load(sys.stdin)["request_id"])' < "$demo_dir/ask.json")"
+"$py" -m app.feedback pending --db "$demo_dir/feedback.db"
+"$py" -m app.feedback review --db "$demo_dir/feedback.db" --request-id "$request_id" --score 2
+"$py" -m app.feedback pending --db "$demo_dir/feedback.db"
+```
+
+В кадре должны быть видны `recorded`, оценка 2 и категория `clarity` в очереди, затем `reviewed` и пустая очередь.
+
+#### 4. rollback_baseline_version.png
+
+```bash
+show_version() {
+  curl -fsS --retry 5 --retry-connrefused --retry-delay 1 "$api/version" |
+    "$py" -c 'import json,sys; d=json.load(sys.stdin); a=d["active_release"]; print(json.dumps({"agent_version":d["agent_version"], "llm_mode":d["llm_mode"], "registry_version":a["registry_version"], "registry_role":a["registry_role"], "release_id":a["release_id"]}, indent=2))'
+}
+stop_demo
+rollback_id=rollback-screenshot-demo
+"$py" -m pipeline.rollback baseline --rollback-id "$rollback_id" \
+  --active-path "$active_path" --receipts-root "$demo_dir/rollback" --mlflow-store "$mlflow_store"
+start_demo
+show_version
+```
+
+Снимите `/version` после перезапуска. В кадре должны быть `baseline`, `mock` и роль `source_archive`.
+
+#### 5. rollback_restored_version.png
+
+```bash
+stop_demo
+"$py" -m pipeline.rollback restore --rollback-id "$rollback_id" \
+  --active-path "$active_path" --receipts-root "$demo_dir/rollback" --mlflow-store "$mlflow_store"
+start_demo
+show_version
+```
+
+Снимите `/version` с `improved`, `mock`, Registry v2 и ролью `active_candidate`. После снимка остановите демонстрационный сервер командой `stop_demo`. Сохраните пять PNG в `artifacts/screenshots/`.
+
 ## Типичные ошибки и пределы воспроизводимости
 
 | Ситуация | Действие |
@@ -399,4 +502,4 @@ smoke-test механизм возвращает предыдущий указа
 личности. Выходная фильтрация защищает от известных чужих email, но не от всех
 возможных персональных данных. API-тариф не подтверждён, поэтому денежная
 стоимость не рассчитана. Для сдачи используйте [матрицу требований](REQUIREMENTS_MATRIX.md)
-и инструкции по скриншотам в [PROJECT_STATUS.md](PROJECT_STATUS.md).
+и [инструкции по скриншотам](#скриншоты-для-сдачи).

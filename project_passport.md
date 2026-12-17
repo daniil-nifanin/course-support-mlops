@@ -1,6 +1,6 @@
 # Паспорт проекта — «Жизненный цикл ML и LLM моделей»
 
-Проверено 17 декабря 2026 года. Основной источник требований — [PROJECT_SPEC.md](PROJECT_SPEC.md); практические команды — [README.md](README.md). Номера ниже соответствуют 23 пунктам §24.
+Проверено 17 декабря 2026 года. Номера ниже соответствуют 23 пунктам §24 задания преподавателя. Требования и доказательства собраны в [матрице соответствия](REQUIREMENTS_MATRIX.md). Команды запуска и проверки приведены в [README.md](README.md).
 
 ## 1. Задача и пользователь
 
@@ -38,6 +38,19 @@ Combined pass = автоматический успех и оценка своб
 
 Experiment `course_support_agent` (локальный ID `1`). Первые шесть runs: `f023a8b839174a99beb52645c8fa57ff`, `29d9b3df10c74516bc9f84ea04801c02`, `f37eb20500734df4a2d67ab440a2089b`, `34040b906f564a6ea08bc21d7cc11789`, `be9165b4f1aa4716ae252a893cff90fa`, `c672cfe271f549ec836c10e3b9c764c6` (порядок: Baseline/Improved для запусков 1–3). Четвёртый: Baseline `066bb923ae49466f8cab0b5ebe9a0255`, Improved `985663c9301445e2bfac9a014dc489fb`. Полная таблица происхождения — [stage6_report.md](eval/stage6_report.md) и [stage7_report.md](eval/stage7_report.md). Run ID локальны: в новом MLflow они меняются.
 
+В чистом клоне на коммите `545da9d` с отдельным окружением Python 3.12.16 восстановлены восемь запусков. Оба пакета Registry были в состоянии READY и загрузились в mock-режиме. Повторный `restore-all` сохранил те же run ID, версии Registry и активный указатель. Mock API вернул HTTP 200 на `/health`, `/version` и `/ask`. `/version` показал Improved v2 и выпуск `stage7-real-20261216-once`. В таблице приведены ID именно проверенного клона. В другой установке MLflow присваивает новые ID.
+
+| Источник и версия | Исходный MLflow ID | Восстановленный ID |
+|---|---|---|
+| 1 Baseline | `f023a8b839174a99beb52645c8fa57ff` | `53e023c48b7b451d9b78e8137e694180` |
+| 1 Improved v1 | `29d9b3df10c74516bc9f84ea04801c02` | `e6aaffd3d63844b48e97f38d89ac8998` |
+| 2 Baseline | `f37eb20500734df4a2d67ab440a2089b` | `db9f541950cc4529a371f36ec499ed45` |
+| 2 Improved v2 | `34040b906f564a6ea08bc21d7cc11789` | `ca881007a88544bf873f4328cd589414` |
+| 3 Baseline | `be9165b4f1aa4716ae252a893cff90fa` | `40b517a0cf514d34a4fd32873af45295` |
+| 3 Improved после фильтра email | `c672cfe271f549ec836c10e3b9c764c6` | `6ac91419c7b743f2a9ac00e999d7f8db` |
+| 4 Baseline | `066bb923ae49466f8cab0b5ebe9a0255` | `da800e5b01aa4b8c9ee77dd5c5278aba` |
+| 4 Improved, активная v2 | `985663c9301445e2bfac9a014dc489fb` | `506a17f44d404f81867b1a93b2ff91b6` |
+
 ## 10. Зарегистрированная версия
 
 MLflow Model Registry `course_support_agent/1` связан с исходным run `c672cfe271f549ec836c10e3b9c764c6` и measured commit `b61f5ca`. Активная локальная версия **`course_support_agent/2` READY**, связана с исходным run `985663c9301445e2bfac9a014dc489fb` и measured commit `7d4a4d1`. Её release ID `stage7-real-20261216-once`. Оба пакета загружены и проверены в mock-режиме; веса qwen в них отсутствуют. В новом чистом клоне восстановлены обе версии Registry и активный указатель v2. Новые run ID отличаются; теги `original_mlflow_run_id` связывают их с исходными.
@@ -45,6 +58,8 @@ MLflow Model Registry `course_support_agent/1` связан с исходным 
 ## 11. Артефакты и traces
 
 Локальные MLflow runs содержат manifest, агрегаты, обезличенные результаты, исторические промпты, конфигурацию, таблицу ошибок и безопасные примеры traces. Для четвёртого запуска экспортированы четыре записи с разрешёнными техническими полями. Репозиторные [mlflow_history.json](eval/mlflow_history.json), [final_evaluation_export.json](eval/final_evaluation_export.json) и [restore_provenance.json](eval/restore_provenance.json) исключают ответы, email и секреты. Сырые исходные evaluation и полные трассы остаются в игнорируемых локальных каталогах.
+
+При проверке исходной SQLite в режиме чтения `integrity_check` вернул `ok`, нарушений внешних ключей — 0. SHA-256 базы — `d63278be03ed5465cc5662b791e2dad9181768b375d60dc5cb02a7b3a3df3917`. Три исходных материала совпали с Git и своими копиями. Хеши исходных файлов четвёртого запуска совпали с экспортом, а манифесты первых трёх указали зафиксированные коммиты.
 
 ## 12. Pipeline
 
