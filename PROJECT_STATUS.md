@@ -1,6 +1,29 @@
-# Project status — 2026-12-16
+# Project status — 2026-12-17
 
-Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Stages 1–7 are complete. Stage 8A adds monitoring, feedback and rollback; final REPORT.md and project_passport.md belong to later stage 8B. No further external LLM requests or GitHub push without separate approval.
+## Этап 8Б — итоговая сверка и комплект для сдачи
+
+- Полностью сверены §§1–28 `PROJECT_SPEC.md`; созданы `REPORT.md` (15 пунктов), `project_passport.md` (23 пункта), `REQUIREMENTS_MATRIX.md` с отдельными требованиями обеих дисциплин. README дополнен установкой из чистого клона, архитектурой, настройкой real/mock, типичными ошибками и границами воспроизводимости.
+- Из локального четвёртого real evaluation `stage7-real-20261216-once` подготовлен **обезличенный** `eval/final_evaluation_export.json`: manifest с хешами, graded aggregate и 120 allowlisted строк без ответов, email, сессий или секретов. Метрики и три повтора каждого из 20 сценариев сверены с исходными graded-файлами; оригиналы не менялись. Первые 360 строк уже восстановимы через `eval/mlflow_history.json`.
+- В независимом клоне Git `/private/tmp/course-support-agent-clean-8b` создано новое Python 3.12.16 окружение, заново установлены фиксированные зависимости, создана SQLite из `shop.sql` с counts 50/10/120/17/5 и `integrity_check=ok`. Полный mock pytest в клоне: **98 passed**. Отдельно запущен FastAPI на loopback в mock: `/health`, `/version`, `/ask` ответили HTTP 200. `scripts.mlflow_stage6 init/import/register/verify` восстановили experiment `course_support_agent`, **шесть** исторических real runs и Registry **v1 READY**, загрузка пакета в mock дала `success`. Новые run ID в клоне ожидаемо отличаются от исходных.
+- **Существенный предел чистого клона:** текущий `scripts.mlflow_stage6 import` импортирует только три первых эксперимента; четвёртый безопасный экспорт пока служит проверяемым доказательством измерений, но не восстанавливает локальные MLflow runs 7–8, Registry v2 и активный runtime-указатель. Чистый клон также не содержит сырой real-переписки, локальных Airflow DAG runs и runtime БД. Поэтому полная воспроизводимость последнего выпуска из одного Git-клона **частична**. На исходной машине Improved/Registry v2 остаётся активной; этот факт нельзя переносить на чистый клон. Для устранения пробела требуется отдельная доработка импортера/регистрации v2 с повторной проверкой происхождения либо контролируемая передача локального MLflow-хранилища и указателя. Новый real evaluation не нужен.
+- Сохраняются ограничения: оценка свободного текста подготовлена ИИ и одобрена владельцем, но не размечена независимо человеком; промпт дорабатывался на том же eval-наборе; источник email — учебная модель доступа; выходной фильтр и конечные тесты не гарантируют абсолютной безопасности. Нулевые зарегистрированные критические нарушения следует читать только в пределах проведённых проверок.
+
+### Инвентаризация скриншотов и недостающие доказательства
+
+Локально найдено 19 PNG (8,4 МБ): 5 Airflow (`overview`, `dag_graph`, `success`, `blocked`, `retry`), 7 MLflow (`runs`, `metrics`, `parameters`, `artifacts`, `quality_gate`, `rag_config`, `registry`), 2 CI и 5 GitHub/repository. Имена и размеры проверены; **содержимое каждого изображения не прошло отдельную визуальную проверку на чувствительные данные**, поэтому каталог остаётся вне Git. Для итоговой сдачи пользователь должен проверить/при необходимости закрыть ID покупателей, локальные пути, имя учётной записи и другие данные на каждом отобранном снимке. Не создавайте искусственные скриншоты.
+
+Если преподавателю нужны отдельные доказательства функций этапа 8А, снимите **одним списком** следующие реальные экраны после безопасной mock-проверки:
+
+| Имя файла | Что открыть | Что должно быть видно |
+|---|---|---|
+| `monitoring_report.png` | Терминал с `python -m app.monitoring --mode real --trace-path <saved_traces> --graded-aggregate <saved_aggregate>` | Технические метрики отдельно от combined quality и источника токенов; без пользовательских ответов. |
+| `feedback_review.png` | Терминал `python -m app.feedback pending`, затем тестовая запись после `review` | Связь с `request_id`, категория, оценка и статус review; маскируйте ID при публикации. |
+| `rollback_baseline_version.png` | `GET /version` FastAPI после `pipeline.rollback baseline` и перезапуска | `agent_version=baseline`, роль `source_archive`; без session/email. |
+| `rollback_restored_version.png` | `GET /version` после `pipeline.rollback restore` и перезапуска | `agent_version=improved`, активная Registry v2; без ключей. |
+
+Существующие Airflow/MLflow/CI-снимки следует выбирать после визуальной проверки. Для доказательства полной воспроизводимости v2 скриншот не поможет: нужен реально работающий восстановитель.
+
+Source of truth: `PROJECT_SPEC.md`. Deadline: 2026-12-20. Stages 1–7 and 8A are complete; stage 8B documents and audits them. No further external LLM requests or GitHub push without separate approval.
 
 ## Verified baseline
 

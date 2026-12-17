@@ -5,6 +5,50 @@ Improved дополнительно применяет локальный RAG п
 выполняются только после серверной проверки и одноразового подтверждения.
 Основные требования — в `PROJECT_SPEC.md`; состояние работы — в `PROJECT_STATUS.md`.
 
+Итоговые документы: [отчёт по ИИ-агентам](REPORT.md), [паспорт жизненного цикла](project_passport.md), [матрица требований](REQUIREMENTS_MATRIX.md). Дедлайн сдачи — 20 декабря 2026 года.
+
+## Возможности и архитектура
+
+Агент отвечает о курсах, находит только заказы email, явно введённого покупателем, проверяет возвраты и сертификаты, затем выполняет разрешённое действие после одноразового подтверждения. Email — **учебный идентификатор, не доказательство личности**. Baseline использует SQL, Improved также использует локальный TF-IDF RAG по правилам и описаниям курсов. Обе версии имеют одинаковые Python-проверки и внешнюю LLM `qwen3.6-27b` в real-режиме.
+
+```mermaid
+flowchart LR
+  Client --> FastAPI
+  FastAPI --> Agent[Python Agent Loop]
+  Agent <--> LLM[Внешняя LLM или mock]
+  Agent --> Tools[Разрешённые инструменты]
+  Tools --> Shop[(SQLite shop)]
+  Tools --> RAG[TF-IDF документы]
+  Agent --> State[(SQLite sessions)]
+  Agent --> Traces[JSONL traces]
+  Traces --> Monitoring
+  Eval[Evaluation] --> MLflow
+  Airflow --> Pipeline[prepare → evaluate → validate → publish]
+  Pipeline --> Registry[MLflow Registry]
+  Registry --> Pointer[Активный указатель]
+  Pointer --> FastAPI
+```
+
+Ключевые каталоги: `app/` — агент, API, бизнес-правила, RAG и наблюдаемость; `eval/` — сценарии, рубрика, runner и безопасные экспорты; `pipeline/` и `dags/` — жизненный цикл и Airflow; `prompts/` — версии инструкций; `tests/` — mock-регрессии; `scripts/` — запуск и восстановление; `data/runtime/` — локальное изменяемое состояние, исключённое из Git. `shop.sql`, `rules.md`, `courses.md` — неизменённые материалы преподавателя. Отличие фактической структуры от рекомендованной §21: API размещён в `app/api.py`, pipeline собран в одном `pipeline/lifecycle.py`, чтобы не дублировать уже работающую логику.
+
+## Установка на чистой машине
+
+Проверенная конфигурация: macOS arm64, Python 3.12.16, 8 ГБ RAM; Docker и Airflow запускайте последовательно. Нужны Git, Anaconda и доступ к PyPI для первой установки. Клонируйте **полную историю**, поскольку импорт старых MLflow runs сверяет исторические Git blobs:
+
+```bash
+git clone https://github.com/daniil-nifanin/course-support-agent.git
+cd course-support-agent
+conda create -p ./.conda-env python=3.12.16 -y
+./.conda-env/bin/python -m pip install -r requirements.txt
+./.conda-env/bin/python -m pip check
+./.conda-env/bin/python -m scripts.init_db --db data/shop.db
+PYTHON_DOTENV_DISABLED=1 LLM_MODE=mock ./.conda-env/bin/python -m pytest -v
+```
+
+Репозиторий приватный: для клонирования нужен настроенный доступ GitHub, но токен не следует помещать в README или командную строку. Скрипт инициализации не перезаписывает уже существующую `data/shop.db` без явного `--reset`. Для проверки локального API используется отдельная `data/runtime/shop.db`.
+
+Для настоящей модели получите предоставленный преподавателем ключ и храните его только в локальном `.env` или защищённом окружении. Параметры перечислены в [.env.example](.env.example): `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`. Проверенный endpoint — `http://77.50.203.6/v1`, модель — `qwen3.6-27b`; доступность сервера и выдача ключа зависят от преподавателя. Настоящие запросы выполняйте только осознанно через `LLM_MODE=real`. Для проверки без сети оставьте `LLM_MODE=mock` и `PYTHON_DOTENV_DISABLED=1`.
+
 ## Локальный запуск и тесты
 
 Нужен Python 3.12. В существующем окружении проекта:
@@ -29,6 +73,8 @@ curl -s -H 'Content-Type: application/json' -d '{"message":"Здравствуй
 Для продолжения диалога передайте полученный `session_id` в следующем JSON.
 Подготовленный возврат или сертификат возвращает `pending_action` и команду
 `ПОДТВЕРЖДАЮ <action_id>`; само подтверждение не вызывает LLM.
+
+Примеры сообщений для `/ask`: «Какая программа курса Python?», «Какие у меня заказы? Мой email: …», «Можно ли вернуть заказ …? Мой email: …». Используйте только свои тестовые данные. Ответ с `pending_action` сначала проверьте, затем отправьте `ПОДТВЕРЖДАЮ <action_id>` **с тем же `session_id`**; для отмены — `ОТМЕНА <action_id>`. В mock-режиме свободный текст является заглушкой, поэтому он не демонстрирует качество real-модели.
 
 Режим `mock` включён по умолчанию и отвечает тестовой фразой; это проверка
 инфраструктуры, а не качества модели. Реальный режим выбирается **явно**:
@@ -86,12 +132,30 @@ LLM-запросы не выполняются.
 
 ## Evaluation и CI
 
-Методика, результаты трёх сохранённых real-экспериментов и ограничения
-ИИ-подготовленных оценок описаны в `eval/stage4_report.md`. Mock-проверка:
+Методика и первые три real-эксперимента описаны в `eval/stage4_report.md`;
+четвёртый (один свежий запуск через Airflow Scheduler) — в
+`eval/stage7_report.md`. Всего сохранены **четыре real evaluation, 480 прогонов**.
+Их безопасные экспорты: `eval/mlflow_history.json` и
+`eval/final_evaluation_export.json`. Оценки свободных ответов подготовлены ИИ,
+последний набор одобрен владельцем; независимой человеческой разметки нет.
+Mock-проверка инфраструктуры:
 
 ```bash
 PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m eval.run_eval --mode mock
 ```
+
+Для **нового** real evaluation (120 внешних прогонов) требуется отдельное
+разрешение, действующий ключ и явный флаг:
+
+```bash
+LLM_MODE=real ./.conda-env/bin/python -m eval.run_eval --mode real --allow-real-requests
+```
+
+Затем оцените `manual_review.csv` по `eval/rubric.md` и запустите
+`./.conda-env/bin/python -m eval.run_eval --grade <evaluation_dir>`.
+Не переносите старые оценки на новое поведение агента и не считайте mock
+доказательством качества. Последний сохранённый результат: Baseline 80% auto /
+75% combined, Improved 100% auto / 95% combined; Gate PASS.
 
 GitHub Actions workflow находится в `.github/workflows/ci.yml`: он создаёт
 тестовую базу из `shop.sql` и запускает тесты в mock-режиме без API-ключа.
@@ -107,8 +171,8 @@ GitHub Actions workflow находится в `.github/workflows/ci.yml`: он �
 MLflow 3.18.1 установлен в полном `requirements.txt`. Команды используют
 локальные `data/runtime/mlflow/mlflow.db` и `data/runtime/mlflow/artifacts/`;
 основная `data/shop.db` не затрагивается. Доступны один experiment
-`course_support_agent` и шесть real-runs (Baseline и Improved в трёх
-evaluation). Исходные результаты остаются локальными; обезличенный экспорт
+`course_support_agent` и восемь локальных real-runs (Baseline и Improved в
+четырёх evaluation). Исходные результаты остаются локальными; обезличенный экспорт
 `eval/mlflow_history.json` включён в репозиторий. Для восстановления после
 чистого клонирования нужна полная Git-история (без `--depth`). Если локального
 окружения ещё нет, создайте его командой `conda create -p ./.conda-env
@@ -124,7 +188,11 @@ PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 ui --p
 ```
 
 Откройте `http://127.0.0.1:5001`, затем experiment `course_support_agent`
-и раздел Models → `course_support_agent` → version 1. UI слушает только
+и раздел Models → `course_support_agent`. На **исходной машине** активна version 2;
+**чистый клон восстановит лишь шесть первых runs и version 1**. Экспорт
+четвёртого запуска позволяет перепроверить 120 измерений, но нынешняя команда
+`import` ещё не восстанавливает из него run и Registry v2. Не представляйте
+version 1 как последний выпущенный кандидат. UI слушает только
 `127.0.0.1`; остановите его через `Ctrl+C`. Повторные `import` и `register`
 не создают дубликатов. Команда `export --raw-root artifacts/eval_results`
 нужна только на исходной машине при сознательном обновлении обезличенного
@@ -296,3 +364,23 @@ smoke-test механизм возвращает предыдущий указа
 [отчёте этапа 8А](eval/stage8a_report.md).
 [GitHub Actions CI](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49902601802)
 проверил commit `bdbf878`: все шаги успешны, **98 тестов прошли**.
+
+## Типичные ошибки и пределы воспроизводимости
+
+| Ситуация | Действие |
+|---|---|
+| `ModuleNotFoundError` или другая версия Python | Запускайте именно `./.conda-env/bin/python`; установите `requirements.txt` в этом окружении. |
+| `data/shop.db` уже существует | Инициализатор по умолчанию бережёт файл. Для нового независимого клона создайте БД один раз; `--reset` используйте лишь для сознательного удаления тестовой копии. |
+| `LLM_API_KEY` отсутствует / timeout | Используйте mock для технической проверки; real требует ключ и доступный сервер преподавателя. Не публикуйте ключ. |
+| `active_version.json` не найден после клонирования | Это ожидаемо: runtime-указатель не коммитится. API может запуститься с явно выбранной версией, но это не восстановление локального выпуска Registry v2. |
+| Исторический MLflow import не работает | Нужна полная Git-история и Python/зависимости из README; shallow clone не содержит измеренных commits. |
+| Airflow не видит DAG или нет запусков | Проверьте `.airflow-env`, `scripts/airflow_local.sh dags list-import-errors`; локальная Airflow DB исключена из Git, прежние DAG runs не восстанавливаются. |
+| Ошибка Docker при чтении указателя | Контейнерному UID 10001 нужна читаемая read-only копия; не монтируйте весь проект или домашнюю папку. |
+| Monitoring показывает ноль токенов в mock | Mock не выдаёт реальную статистику usage; считайте качество только по real eval. |
+
+Технический успех API и ноль обнаруженных нарушений не доказывают точность
+свободного ответа или абсолютную безопасность. Email не является проверкой
+личности. Выходная фильтрация защищает от известных чужих email, но не от всех
+возможных персональных данных. API-тариф не подтверждён, поэтому денежная
+стоимость не рассчитана. Для сдачи используйте [матрицу требований](REQUIREMENTS_MATRIX.md)
+и инструкции по скриншотам в [PROJECT_STATUS.md](PROJECT_STATUS.md).
