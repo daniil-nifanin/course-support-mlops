@@ -1,11 +1,8 @@
-# Course Support Agent
+# Course Support MLOps — PoML · жизненный цикл ML/LLM-моделей
 
-Учебный агент поддержки магазина онлайн-курсов. Baseline использует SQL-инструменты,
-Improved дополнительно применяет локальный RAG по `docs/`. Бизнес-операции
-выполняются только после серверной проверки и одноразового подтверждения.
-Требования преподавателей и подтверждения по обеим дисциплинам собраны в [матрице соответствия](REQUIREMENTS_MATRIX.md).
+Маршрут проверки: сохранённые измерения Baseline и Improved → MLflow и Model Registry → Quality Gate → Airflow pipeline → FastAPI и Docker → мониторинг и rollback. Начните с [паспорта проекта](project_passport.md) и [перечня сдачи](SUBMISSION.md).
 
-Итоговые документы: [отчёт по ИИ-агентам](REPORT.md), [паспорт жизненного цикла](project_passport.md), [матрица требований](REQUIREMENTS_MATRIX.md). Дедлайн сдачи — 20 декабря 2026 года.
+Общая кодовая база обеих дисциплин зафиксирована на коммите `8e203ff`. Комплекты различаются назначением документов и подборкой доказательств. Эксперименты, код и Git-происхождение общие.
 
 ## Возможности и архитектура
 
@@ -33,11 +30,20 @@ flowchart LR
 
 ## Установка на чистой машине
 
+Если оба проекта находятся рядом, для тестов PoML можно использовать уже установленный Python из проекта агента. Выполните команды из корня PoML:
+
+```bash
+py=../course-support-agent/.conda-env/bin/python
+PYTHON_DOTENV_DISABLED=1 "$py" -m scripts.init_db --db data/shop.db
+PYTHON_DOTENV_DISABLED=1 LLM_MODE=mock "$py" -m pytest -q
+```
+
+Для отдельной установки используйте шаги ниже.
+
 Проверенная конфигурация: macOS arm64, Python 3.12.16, 8 ГБ RAM; Docker и Airflow запускайте последовательно. Нужны Git, Anaconda и доступ к PyPI для первой установки. Клонируйте **полную историю**, поскольку импорт старых MLflow runs сверяет исторические Git blobs:
 
 ```bash
-git clone https://github.com/daniil-nifanin/course-support-agent.git
-cd course-support-agent
+cd /путь/к/переданному/course-support-mlops
 conda create -p ./.conda-env python=3.12.16 -y
 ./.conda-env/bin/python -m pip install -r requirements.txt
 ./.conda-env/bin/python -m pip check
@@ -45,13 +51,13 @@ conda create -p ./.conda-env python=3.12.16 -y
 PYTHON_DOTENV_DISABLED=1 LLM_MODE=mock ./.conda-env/bin/python -m pytest -v
 ```
 
-Репозиторий приватный: для клонирования нужен настроенный доступ GitHub, но токен не следует помещать в README или командную строку. Скрипт инициализации не перезаписывает уже существующую `data/shop.db` без явного `--reset`. Для проверки локального API используется отдельная `data/runtime/shop.db`.
+Локальный комплект PoML передаётся с полной Git-историей и без настроенного remote. Скрипт инициализации не перезаписывает уже существующую `data/shop.db` без явного `--reset`. Для проверки локального API используется отдельная `data/runtime/shop.db`.
 
 Для настоящей модели получите предоставленный преподавателем ключ и храните его только в локальном `.env` или защищённом окружении. Параметры перечислены в [.env.example](.env.example): `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`. Проверенный endpoint — `http://77.50.203.6/v1`, модель — `qwen3.6-27b`; доступность сервера и выдача ключа зависят от преподавателя. Настоящие запросы выполняйте только осознанно через `LLM_MODE=real`. Для проверки без сети оставьте `LLM_MODE=mock` и `PYTHON_DOTENV_DISABLED=1`.
 
 ## Локальный запуск и тесты
 
-Актуальный результат — **103 теста** локально и в CI для коммита `7531c73`. [GitHub Actions run 50058202637](https://github.com/daniil-nifanin/course-support-agent/actions/runs/50058202637).
+Исторический CI общей кодовой базы на `8e203ff` завершился с **103 passed**. [GitHub Actions run 50126443957](https://github.com/daniil-nifanin/course-support-agent/actions/runs/50126443957).
 
 Нужен Python 3.12. В существующем окружении проекта:
 
@@ -99,7 +105,7 @@ Python-библиотеки. Для воспроизводимости пере�
 
 ```bash
 build_commit="$(git rev-parse HEAD)"
-image="course-support-agent:$(git rev-parse --short "$build_commit")"
+image="course-support-mlops:$(git rev-parse --short "$build_commit")"
 git archive "$build_commit" | docker build --build-arg "APP_GIT_COMMIT=$build_commit" -t "$image" -
 # Указатель выпуска содержит метаданные без секретов. Контейнерному UID
 # нужен доступ на чтение; не монтируйте весь каталог проекта.
@@ -163,7 +169,7 @@ LLM_MODE=real ./.conda-env/bin/python -m eval.run_eval --mode real --allow-real-
 
 GitHub Actions workflow находится в `.github/workflows/ci.yml`: он создаёт
 тестовую базу из `shop.sql` и запускает тесты в mock-режиме без API-ключа.
-Репозиторий: [daniil-nifanin/course-support-agent](https://github.com/daniil-nifanin/course-support-agent)
+Репозиторий общей кодовой базы до разделения: [daniil-nifanin/course-support-agent](https://github.com/daniil-nifanin/course-support-agent)
 (приватный). [Первый фактический запуск CI](https://github.com/daniil-nifanin/course-support-agent/actions/runs/49650207119)
 для коммита `ad69169` завершился успешно: **77 тестов пройдено**. Актуальные
 запуски доступны на [странице workflow](https://github.com/daniil-nifanin/course-support-agent/actions/workflows/ci.yml).
@@ -381,7 +387,7 @@ smoke-test механизм возвращает предыдущий указа
 
 ## Скриншоты для сдачи
 
-Локально найдено 19 PNG (8,4 МБ): 5 Airflow (`overview`, `dag_graph`, `success`, `blocked`, `retry`), 7 MLflow (`runs`, `metrics`, `parameters`, `artifacts`, `quality_gate`, `rag_config`, `registry`), 2 CI и 5 GitHub/repository. Имена и размеры проверены; **содержимое каждого изображения не прошло отдельную визуальную проверку на чувствительные данные**, поэтому каталог остаётся вне Git. Для итоговой сдачи пользователь должен проверить/при необходимости закрыть ID покупателей, локальные пути, имя учётной записи и другие данные на каждом отобранном снимке. Не создавайте искусственные скриншоты.
+Распределение проверенных владельцем PNG по критериям приведено в [перечне сдачи](SUBMISSION.md). Подборка находится в локальном каталоге `artifacts/screenshots/poml/`. Команды ниже позволяют получить новые демонстрационные снимки на mock API. Для первого блока нужны сохранённые трассы и агрегат с исходной машины. Они исключены из Git, поэтому в чистом клоне используйте готовый снимок из комплекта.
 
 Запускайте блоки по порядку из корня репозитория в одном терминале Bash или Zsh. Используется существующая `.conda-env`. Временные Registry, базы API и указатель выпуска создаются в отдельном каталоге. Для снимков выделяйте область с результатом, чтобы в кадр не попали путь к домашнему каталогу и имя пользователя.
 
@@ -480,7 +486,7 @@ start_demo
 show_version
 ```
 
-Снимите `/version` с `improved`, `mock`, Registry v2 и ролью `active_candidate`. После снимка остановите демонстрационный сервер командой `stop_demo`. Сохраните пять PNG в `artifacts/screenshots/`.
+Снимите `/version` с `improved`, `mock`, Registry v2 и ролью `active_candidate`. После снимка остановите демонстрационный сервер командой `stop_demo`. Сохраните новые PNG в локальном каталоге снимков. Состав комплекта приведён в [перечне сдачи](SUBMISSION.md).
 
 ## Типичные ошибки и пределы воспроизводимости
 
