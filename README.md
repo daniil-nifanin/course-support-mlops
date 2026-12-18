@@ -2,7 +2,7 @@
 
 Сервис поддержки покупателей онлайн-курсов с воспроизводимой оценкой Baseline и Improved. Сохранённые измерения сверяются с Git, восстанавливаются в MLflow и используются для проверки и выпуска версии агента.
 
-[Паспорт проекта](project_passport.md) · [Таблица соответствия](docs/requirements.md)
+[Паспорт проекта](project_passport.md)
 
 ## Архитектура и структура
 
@@ -28,7 +28,7 @@ export PYTHON_DOTENV_DISABLED=1 LLM_MODE=mock
 ./.conda-env/bin/python -m pytest -q
 ```
 
-Если окружение и база уже есть, пропустите их создание. Тесты и CI работают с mock и временными копиями SQLite. В CI коммита `632ff97` прошли 103 теста. [GitHub Actions](https://github.com/daniil-nifanin/course-support-mlops/actions/runs/50311084153).
+Если окружение и база уже есть, пропустите их создание. Тесты и CI работают с mock и временными копиями SQLite. В CI коммита `97caf01` прошли 103 теста. [GitHub Actions](https://github.com/daniil-nifanin/course-support-mlops/actions/runs/50344241416).
 
 ## API и примеры
 
@@ -149,4 +149,12 @@ docker run --name course-agent-smoke --rm \
 
 ## Материалы для сдачи
 
-[Итоговый документ](project_passport.md), [таблица соответствия](docs/requirements.md), исходники, SQL, промпты, [данные evaluation](eval/final_evaluation_export.json) и [карта происхождения](eval/restore_provenance.json). Подборка с именами файлов указана в [таблице соответствия](docs/requirements.md#скриншоты). Локальная папка `artifacts/screenshots/poml/` передаётся отдельным приложением. 20 PNG с MLflow, Registry, Airflow, CI, мониторингом и переключением версии.
+Передайте [паспорт проекта](project_passport.md) и репозиторий с исходниками, SQL, промптами, [данными evaluation](eval/final_evaluation_export.json) и [картой происхождения](eval/restore_provenance.json). Подборку из 20 PNG передайте отдельно из локального каталога `artifacts/screenshots/poml/`. Снимки GitHub показывают состояние репозитория на момент съёмки.
+
+| Критерий | Файлы в локальной подборке |
+|---|---|
+| Оценка, версии и выпуск | `mlflow_metrics.png`, `mlflow_runs.png`, `mlflow_parameters.png`, `mlflow_artifacts.png`, `mlflow_quality_gate.png`, `mlflow_registry.png`, `restore_all_registry.png` |
+| Airflow и исполнение pipeline | `airflow_overview.png`, `airflow_dag_graph.png`, `airflow_success.png`, `airflow_blocked.png`, `airflow_retry.png` |
+| Мониторинг и rollback | `monitoring_report.png`, `rollback_baseline_version.png`, `rollback_restored_version.png`, `feedback_review.png` |
+| RAG и конфигурация | `mlflow_rag_config.png` |
+| Проверки CI и репозиторий | `Actions_CI.png`, `last_CI_results.png`, `repository_main.png` |
