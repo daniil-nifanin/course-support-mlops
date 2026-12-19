@@ -66,7 +66,7 @@ PYTHON_DOTENV_DISABLED=1 MLFLOW_DISABLE_AGENT_HINT=1 ./.conda-env/bin/python -m 
 PYTHON_DOTENV_DISABLED=1 ./.conda-env/bin/python -m scripts.mlflow_stage6 ui --port 5001
 ```
 
-UI доступен на `127.0.0.1:5001`. Из экспортов восстанавливаются восемь запусков, Registry v1/v2 и активный указатель Improved v2. Новые run ID связаны с исходными тегом `original_mlflow_run_id`. Для проверки Git-хешей нужен клон без `--depth`.
+UI доступен на `127.0.0.1:5001`. Из экспортов восстанавливаются восемь запусков, Registry v1/v2 и активный указатель Improved v2. Новые run ID связаны с исходными тегом `original_mlflow_run_id`. [Карта происхождения запусков](eval/restore_provenance.json). Для проверки Git-хешей нужен клон без `--depth`.
 
 ## Airflow и pipeline
 
@@ -146,15 +146,3 @@ docker run --name course-agent-smoke --rm \
 | Реальный API недоступен | Локально используйте mock, для измерений — сохранённые экспорты |
 
 Промпт улучшался с учётом измеренных кейсов. Оценки не подтверждают обобщение на отдельно закрытом наборе. Полные сырые ответы и Airflow runtime в Git отсутствуют. HTTP-соединение с внешним endpoint не имеет защиты TLS.
-
-## Материалы для сдачи
-
-Передайте [паспорт проекта](project_passport.md) и репозиторий с исходниками, SQL, промптами, [данными evaluation](eval/final_evaluation_export.json) и [картой происхождения](eval/restore_provenance.json). Подборку из 20 PNG передайте отдельно из локального каталога `artifacts/screenshots/poml/`. Снимки GitHub показывают состояние репозитория на момент съёмки.
-
-| Критерий | Файлы в локальной подборке |
-|---|---|
-| Оценка, версии и выпуск | `mlflow_metrics.png`, `mlflow_runs.png`, `mlflow_parameters.png`, `mlflow_artifacts.png`, `mlflow_quality_gate.png`, `mlflow_registry.png`, `restore_all_registry.png` |
-| Airflow и исполнение pipeline | `airflow_overview.png`, `airflow_dag_graph.png`, `airflow_success.png`, `airflow_blocked.png`, `airflow_retry.png` |
-| Мониторинг и rollback | `monitoring_report.png`, `rollback_baseline_version.png`, `rollback_restored_version.png`, `feedback_review.png` |
-| RAG и конфигурация | `mlflow_rag_config.png` |
-| Проверки CI и репозиторий | `Actions_CI.png`, `last_CI_results.png`, `repository_main.png` |
